@@ -501,7 +501,9 @@ function renderInfos(){
     todo: () => `<div class="card">${R.offene_punkte.map(o => `<div class="todo"><span class="p">${o.prio}</span><div><b>${esc(o.titel)}</b>${o.faellig ? ` <span class="st offen">bis ${esc(fmtDate(o.faellig))}</span>` : ""}
       ${o.details ? `<div class="small muted">${esc(o.details)}</div>` : ""}</div></div>`).join("")}</div>`,
     pack: () => X.packliste.map(g => `<div class="card"><h3>${esc(g.gruppe)}</h3>${g.items.map((it,j) => { const k = "pk-" + g.gruppe + j;
-      return `<label class="todo" style="align-items:center"><input type="checkbox" data-pk="${esc(k)}" ${LS.get(k) ? "checked" : ""}> <span>${esc(it)}</span></label>`; }).join("")}</div>`).join("")
+      return `<label class="todo" style="align-items:center"><input type="checkbox" data-pk="${esc(k)}" ${LS.get(k) ? "checked" : ""}> <span>${esc(it)}</span></label>`; }).join("")}
+      ${packExtra(g.gruppe)}</div>`).join("")
+      + (entries("pack").some(x => !X.packliste.some(g => g.gruppe === x.gruppe)) ? `<div class="card"><h3>Weitere</h3>${packExtra(null)}</div>` : "")
       + `<div class="card small">${esc(X.gepaeck_regeln)}</div>`,
     notizen: notesSeg,
     sync: syncSeg,
@@ -517,6 +519,8 @@ function renderInfos(){
   document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => showVoucher(b.dataset.v));
   document.querySelectorAll("[data-back]").forEach(a => a.onclick = e => { e.preventDefault(); state.from = null; setTab("heute"); });
   if (state.infoSeg === "sync") bindSyncSeg();
+  document.querySelectorAll("[data-packadd]").forEach(b => b.onclick = () => editPack(b.dataset.packadd));
+  document.querySelectorAll("[data-packed]").forEach(b => b.onclick = e => { e.preventDefault(); editPack(U.e[b.dataset.packed].gruppe, U.e[b.dataset.packed]); });
   document.querySelectorAll("[data-note]").forEach(el => el.onclick = () => { const n = U.e[el.dataset.note]; if (canEdit() && n) editNote(n.datum, n); });
   document.querySelectorAll("[data-pk]").forEach(c => c.onchange = () => c.checked ? LS.set(c.dataset.pk,"1") : LS.del(c.dataset.pk));
 }
@@ -676,7 +680,11 @@ function liveLink(p){
   const t = String(p.titel || "");
   const fl = t.match(/\b(DE)\s?(\d{3,4})\b/), tr = t.match(/\b(ICE|IC|EC|RE)\s?(\d{1,5})\b/);
   if (fl) return `<a class="lbtn" target="_blank" rel="noopener" href="https://www.flightradar24.com/data/flights/${fl[1].toLowerCase()}${fl[2]}">🔎 Live-Status ${fl[1]}${fl[2]}</a>`;
-  if (tr) return `<a class="lbtn" target="_blank" rel="noopener" href="https://www.zugfinder.net/de/zug-${tr[1]}_${tr[2]}">🔎 Live-Status ${tr[1]} ${tr[2]}</a>`;
+  if (tr){
+    const from = (t.split(/(?:ICE|IC|EC|RE)\s?\d+\s*/)[1] || "").split("→")[0].trim();
+    const st = /flughafen/i.test(from) ? "Frankfurt(M) Flughafen Fernbf" : /frankfurt/i.test(from) ? "Frankfurt(Main)Hbf" : from;
+    return st ? `<a class="lbtn" target="_blank" rel="noopener" href="https://bahn.expert/${encodeURIComponent(st)}">🔎 Abfahrten ${esc(st.replace("Frankfurt(M) ", "Frankfurt ").replace("(Main)", " "))} live</a>` : "";
+  }
   return "";
 }
 /* ---------- Handy-Änderungen + Sync (verschlüsselt über GitHub) ----------
@@ -696,7 +704,7 @@ function saveLocal(){ LS.set("upd", JSON.stringify(U)); }
 function putEntry(x){
   x.ts = Date.now(); x.by = who(); U.e[x.id] = x; saveLocal();
   const p = JSON.parse(LS.get("upd-pending") || "{}"); p[x.id] = x; LS.set("upd-pending", JSON.stringify(p));
-  syncNow();
+  setTimeout(() => { if (D) rerender(); syncNow(); }, 0);
 }
 function delEntry(id){ const x = U.e[id]; if (x) putEntry({ ...x, del: true }); }
 
@@ -890,6 +898,19 @@ function appLink(kind){
   return `<a class="lbtn" href="${esc(href)}">📱 ${A.name}</a>`;
 }
 
+
+/* Packliste am Handy erweitern (Punkte synchronisiert, Haken pro Handy) */
+function packExtra(gruppe){
+  const known = D.extras.packliste.map(g => g.gruppe);
+  const items = entries("pack").filter(x => gruppe ? x.gruppe === gruppe : !known.includes(x.gruppe)).sort((a, b) => a.ts - b.ts);
+  return items.map(x => { const k = "pk-u-" + x.id;
+    return `<label class="todo" style="align-items:center"><input type="checkbox" data-pk="${esc(k)}" ${LS.get(k) ? "checked" : ""}> <span style="flex:1">${esc(x.text)} <span class="small muted">✏️ ${esc(x.by || "")}</span></span>${canEdit() ? `<button class="iconbtn" style="background:none;color:var(--muted)" data-packed="${esc(x.id)}">✎</button>` : ""}</label>`; }).join("")
+    + (canEdit() && gruppe ? `<button class="addbtn" data-packadd="${esc(gruppe)}">＋ Punkt</button>` : "");
+}
+function editPack(gruppe, x){
+  formDialog(x ? "Packlisten-Punkt" : "Punkt hinzufügen – " + gruppe, [{ name: "text", label: "Was", value: x?.text, ph: "z. B. Taucherbrille Mia" }],
+    v => { if (v.text.trim()) putEntry({ ...(x || { id: uid(), typ: "pack", gruppe }), text: v.text.trim() }); }, x ? () => delEntry(x.id) : null);
+}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 boot();
 </script>
