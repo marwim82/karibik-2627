@@ -33,7 +33,7 @@ h1,h2,h3{margin:0;line-height:1.2}
 header.top{position:sticky;top:0;z-index:5;background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 0 10px}
 header.top .wrap{display:flex;align-items:center;gap:10px}
 header.top h1{font-size:18px;flex:1}
-header.top small{opacity:.85;font-size:12px;white-space:nowrap}
+header.top small{opacity:.85;font-size:11px;line-height:1.15;text-align:right;max-width:80px}
 .iconbtn{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;padding:6px 10px;font-size:15.5px}
 nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{flex:1;background:none;border:0;padding:8px 0 10px;color:var(--muted);font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -48,6 +48,10 @@ nav.tabs button.on{color:var(--sea);font-weight:600}
 .daynav .t b{display:block;font-size:20px}
 .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13.5px;font-weight:600;background:var(--sea-soft);color:var(--sea)}
 .pill.today{background:var(--coral);color:#fff}
+.hero.foto{position:relative;min-height:190px;background-size:cover;background-position:center;display:flex;flex-direction:column;justify-content:flex-end;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.hero.foto>*{position:relative}
+.hero.foto::before{content:"";position:absolute;inset:0;border-radius:18px;background:linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,.25) 40%,rgba(0,0,0,.72) 100%)}
+.credit{font-size:12.5px;color:var(--muted);margin:4px 0}
 .hero{background:linear-gradient(135deg,var(--sea),var(--sea-2));color:#fff;border-radius:18px;padding:16px;margin-top:12px}
 .hero .ort{font-size:24px;font-weight:700}
 .hero .row{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:15.5px}
@@ -315,7 +319,7 @@ function renderHeute(){
         <span class="pill ${isToday?"today":""}">${isToday ? "Heute" : "Tag " + (state.idx+1) + " von " + T.length}</span>
         ${!isToday ? ` <a href="#" id="toToday" class="small">→ heute</a>` : ""}</div>
       <button id="next" ${state.idx===T.length-1?"disabled":""}>›</button></div>
-    <div class="hero"><div class="ort">${insel ? insel.flagge + " " : ""}${esc(tag.ort)} ${isBday ? `<button class="cake" id="cake">🎂</button>` : ""}</div>
+    <div class="hero${fotoKey(tag) ? " foto" : ""}" ${fotoKey(tag) ? `style="background-image:url(${D.fotos[fotoKey(tag)]})"` : ""}><div class="ort">${insel ? insel.flagge + " " : ""}${esc(tag.ort)} ${isBday ? `<button class="cake" id="cake">🎂</button>` : ""}</div>
       ${lz ? `<div class="row"><div>Ankunft<b>${esc(lz.an || "?")}</b></div><div>Abfahrt<b>${esc(lz.ab || "?")}</b></div>
         <div ${canEdit() ? `id="aabedit" style="cursor:pointer"` : ""}>Alle an Bord${canEdit() ? " ✏️" : ""}<b>${aa ? esc(aa.label) + (aa.est ? '<span class="unv">geschätzt</span>' : "") : parseHM(lz.ab) ? "?" : "–"}</b></div></div>
         ${lz.verifiziert !== false && (lz.liegeplatz || lz.hinweis) ? `<div class="small" style="margin-top:6px;opacity:.9">⚓ ${esc([lz.liegeplatz, lz.hinweis].filter(Boolean).join(" · "))}</div>` : ""}
@@ -478,6 +482,15 @@ function renderInseln(){
 /* ---------- Infos ---------- */
 function tel(n){ return "tel:" + String(n).split("/")[0].replace(/[^\d+]/g, ""); }
 function wa(n){ return "https://wa.me/" + String(n).replace(/[^\d]/g, ""); }
+function fotoKey(tag){
+  if (!D.fotos) return null;
+  const k = D.extras.foto_tag?.[tag.datum] || (["seetag","einschiffung"].includes(tag.typ) || /Seetag/.test(tag.ort) ? "schiff" : D.extras.tag_insel[tag.datum]);
+  return k && D.fotos[k] ? k : null;
+}
+function creditsHTML(){
+  const c = D.extras.foto_credits || {};
+  return `<div class="card"><h3>📷 Bildnachweis</h3>${Object.values(c).map(x => `<div class="credit">${esc(x.titel)} – ${esc(x.autor || "unbekannt")}, ${esc(x.lizenz)} · <a href="${esc(x.quelle)}" target="_blank" rel="noopener">Wikimedia Commons</a></div>`).join("")}<div class="credit">Bilder verkleinert.</div></div>`;
+}
 function renderInfos(){
   const segs = [["notfall","🆘 Notfall"],["buchungen","🎫 Buchungen"],["kontakte","📞 Kontakte"],["versicherung","🛡️ Versicherung"],["todo","✅ Offen"],["pack","🎒 Packliste"],["geld","💵 Geld"],["schiff","🚢 Schiff"],["notizen","📝 Notizen"],["sync","🔄 Sync"]];
   const R = D.reise, X = D.extras;
@@ -518,7 +531,7 @@ function renderInfos(){
     notizen: notesSeg,
     sync: syncSeg,
     geld: () => `<div class="card"><ul class="clean">${X.geld.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>`,
-    schiff: () => { const s = R.schiff; return `<div class="card"><h3>${esc(s.name)}</h3>
+    schiff: () => { const s = R.schiff; return creditsHTML() + `<div class="card"><h3>${esc(s.name)}</h3>
       ${[["Route",s.route],["Zeitraum",fmtDate(s.von)+" – "+fmtDate(s.bis)],["Kabine",s.kabine],["Tarif",s.tarif],["Verpflegung",s.verpflegung],["Vorgang",s.vorgangsnummer],["Gebucht über",s.gebucht_ueber],["Flagge",s.flaggenstaat]]
         .map(([k,v]) => `<div class="kv"><span>${k}</span><span>${esc(v)}</span></div>`).join("")}
       <p class="small">${esc(s.bordhospital)}</p><p class="small">Portal: ${esc(s.portal)}</p></div>
