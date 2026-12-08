@@ -154,6 +154,11 @@ details.wx .wb{padding:0 16px 14px}
 .fbtns .ok{background:var(--sea);color:#fff}
 .fbtns .del{background:var(--bad-soft);color:var(--bad);margin-right:auto}
 .shipbtn{display:inline-block;margin-top:10px;background:rgba(255,255,255,.22);color:#fff;border-radius:10px;padding:7px 12px;font-size:14px;font-weight:700;text-decoration:none}
+.pd h3{margin:4px 0 8px;font-size:19px}
+.pd .kv{flex-direction:column;gap:2px}
+.pd .kv span:last-child{text-align:left;font-weight:500}
+.pd h4{margin:14px 0 4px;font-size:14px}
+.pd p{margin:6px 0;line-height:1.5}
 .lbtn{margin:6px 6px 0 0;display:inline-block;background:var(--sea-soft);color:var(--sea);border-radius:10px;padding:6px 10px;font-size:13px;text-decoration:none;font-weight:600}
 </style>
 </head>
@@ -257,6 +262,7 @@ function start(){
   render();
   maybeBirthday(false);
   prefetchWeather();
+  migrateChecks();
   syncNow();
   clearInterval(window._tick); window._tick = setInterval(() => { if (state.tab === "heute") renderCountdown(); }, 15000);
 }
@@ -277,11 +283,10 @@ function render(){
 
 /* ---------- Heute ---------- */
 function statusCls(s){ s = String(s||"").toLowerCase(); if (s.startsWith("offen")) return "offen"; if (s.startsWith("geplant")) return "geplant"; if (s.startsWith("optional")) return "optional"; if (s.startsWith("bestätigt")) return "bestaetigt"; if (s.startsWith("bezahlt")) return "bezahlt"; return "gebucht"; }
-function progItem(p){
+function progItem(p, i){
   const v = p.buchung_ref && D.extras.voucher[p.buchung_ref];
   const b = p.buchung_ref && D.reise.buchungen.find(x => x.id === p.buchung_ref);
-  const ed = p._u && canEdit();
-  return `<div class="item${b || ed ? " tap" : ""}"${b ? ` data-b="${esc(b.id)}"` : ""}${ed ? ` data-u="${esc(p.id)}"` : ""}><div class="z">${esc(p.zeit || "–")}${p.ende ? `<div class="muted small">bis ${esc(p.ende)}</div>` : ""}</div>
+  return `<div class="item tap" data-pi="${i}"><div class="z">${esc(p.zeit || "–")}${p.ende ? `<div class="muted small">bis ${esc(p.ende)}</div>` : ""}</div>
     <div class="b"><div class="ti">${esc(p.titel)} <span class="st ${statusCls(p.status)}">${esc(p.status)}</span>${p._u ? ` <span class="small muted">✏️ ${esc(p.by || "Handy")}</span>` : ""}</div>
     ${p.details ? `<div class="small muted">${esc(p.details)}</div>` : ""}
     ${b && b.nummer ? `<div class="small">Nr. <b>${esc(b.nummer)}</b>${b.zusatz ? " · " + esc(b.zusatz) : ""}</div>` : ""}
@@ -336,7 +341,7 @@ function renderHeute(){
   const ck = $("#cake"); if (ck) ck.onclick = () => maybeBirthday(true);
   document.querySelectorAll("[data-v]").forEach(b => b.onclick = e => { e.stopPropagation(); showVoucher(b.dataset.v); });
   document.querySelectorAll("[data-b]").forEach(el => el.onclick = () => openBooking(el.dataset.b));
-  document.querySelectorAll("[data-u]").forEach(el => el.onclick = () => editProg(tag.datum, U.e[el.dataset.u]));
+  document.querySelectorAll("[data-pi]").forEach(el => el.onclick = () => showProg(prog[+el.dataset.pi], tag));
   document.querySelectorAll("[data-bord]").forEach(el => el.onclick = () => editBord(tag.datum, U.e[el.dataset.bord]));
   document.querySelectorAll("[data-note]").forEach(el => el.onclick = () => editNote(tag.datum, U.e[el.dataset.note]));
   const ap = $("#addprog"); if (ap) ap.onclick = () => editProg(tag.datum);
@@ -503,8 +508,8 @@ function renderInfos(){
       ${v.hinweise ? `<ul class="clean small" style="margin-top:8px">${v.hinweise.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}</div>`).join(""),
     todo: () => `<div class="card">${R.offene_punkte.map(o => `<div class="todo"><span class="p">${o.prio}</span><div><b>${esc(o.titel)}</b>${o.faellig ? ` <span class="st offen">bis ${esc(fmtDate(o.faellig))}</span>` : ""}
       ${o.details ? `<div class="small muted">${esc(o.details)}</div>` : ""}</div></div>`).join("")}</div>`,
-    pack: () => X.packliste.map(g => `<div class="card"><h3>${esc(g.gruppe)}</h3>${g.items.map((it,j) => { const k = "pk-" + g.gruppe + j;
-      return `<label class="todo" style="align-items:center"><input type="checkbox" data-pk="${esc(k)}" ${LS.get(k) ? "checked" : ""}> <span>${esc(it)}</span></label>`; }).join("")}
+    pack: () => (canEdit() ? `<div class="small muted" style="margin-top:10px">✅ Haken gelten für alle 3 Handys.</div>` : `<div class="small muted" style="margin-top:10px">Haken setzen geht auf Martins und Steffis Handy – hier siehst du den gemeinsamen Stand.</div>`) + X.packliste.map(g => `<div class="card"><h3>${esc(g.gruppe)}</h3>${g.items.map((it,j) => { const k = "pk-" + g.gruppe + j;
+      return `<label class="todo" style="align-items:center"><input type="checkbox" data-pk="${esc(k)}" ${isChecked(k) ? "checked" : ""} ${canEdit() ? "" : "disabled"}> <span>${esc(it)}</span></label>`; }).join("")}
       ${packExtra(g.gruppe)}</div>`).join("")
       + (entries("pack").some(x => !X.packliste.some(g => g.gruppe === x.gruppe)) ? `<div class="card"><h3>Weitere</h3>${packExtra(null)}</div>` : "")
       + `<div class="card small">${esc(X.gepaeck_regeln)}</div>`,
@@ -525,7 +530,7 @@ function renderInfos(){
   document.querySelectorAll("[data-packadd]").forEach(b => b.onclick = () => editPack(b.dataset.packadd));
   document.querySelectorAll("[data-packed]").forEach(b => b.onclick = e => { e.preventDefault(); editPack(U.e[b.dataset.packed].gruppe, U.e[b.dataset.packed]); });
   document.querySelectorAll("[data-note]").forEach(el => el.onclick = () => { const n = U.e[el.dataset.note]; if (canEdit() && n) editNote(n.datum, n); });
-  document.querySelectorAll("[data-pk]").forEach(c => c.onchange = () => c.checked ? LS.set(c.dataset.pk,"1") : LS.del(c.dataset.pk));
+  document.querySelectorAll("[data-pk]").forEach(c => c.onchange = () => setChecked(c.dataset.pk, c.checked));
 }
 
 /* ---------- Buchung aus dem Programm öffnen ---------- */
@@ -907,7 +912,7 @@ function packExtra(gruppe){
   const known = D.extras.packliste.map(g => g.gruppe);
   const items = entries("pack").filter(x => gruppe ? x.gruppe === gruppe : !known.includes(x.gruppe)).sort((a, b) => a.ts - b.ts);
   return items.map(x => { const k = "pk-u-" + x.id;
-    return `<label class="todo" style="align-items:center"><input type="checkbox" data-pk="${esc(k)}" ${LS.get(k) ? "checked" : ""}> <span style="flex:1">${esc(x.text)} <span class="small muted">✏️ ${esc(x.by || "")}</span></span>${canEdit() ? `<button class="iconbtn" style="background:none;color:var(--muted)" data-packed="${esc(x.id)}">✎</button>` : ""}</label>`; }).join("")
+    return `<label class="todo" style="align-items:center"><input type="checkbox" data-pk="${esc(k)}" ${isChecked(k) ? "checked" : ""} ${canEdit() ? "" : "disabled"}> <span style="flex:1">${esc(x.text)} <span class="small muted">✏️ ${esc(x.by || "")}</span></span>${canEdit() ? `<button class="iconbtn" style="background:none;color:var(--muted)" data-packed="${esc(x.id)}">✎</button>` : ""}</label>`; }).join("")
     + (canEdit() && gruppe ? `<button class="addbtn" data-packadd="${esc(gruppe)}">＋ Punkt</button>` : "");
 }
 function editPack(gruppe, x){
@@ -918,6 +923,42 @@ function editPack(gruppe, x){
 /* Google Maps: Adresse als Ziel (öffnet die Maps-App, falls installiert) */
 const mapsUrl = a => "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(a);
 const mapLink = a => `<a class="lbtn" target="_blank" rel="noopener" href="${mapsUrl(a)}">📍 Route in Google Maps</a>`;
+
+/* Programmpunkt-Details */
+function showProg(p, tag){
+  const I = (p.info && D.extras.programm_info?.[p.info]) || {};
+  const b = p.buchung_ref && D.reise.buchungen.find(x => x.id === p.buchung_ref);
+  const v = p.buchung_ref && D.extras.voucher[p.buchung_ref];
+  const li = (t, arr) => arr?.length ? `<h4>${t}</h4><ul class="clean">${arr.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  const o = overlay(`<div class="pd"><div class="small muted">${esc(fmtDate(tag.datum, true))}${p.zeit ? " · " + esc(p.zeit) : ""}${p.ende ? "–" + esc(p.ende) : ""}</div>
+    <h3>${esc(p.titel)} <span class="st ${statusCls(p.status)}">${esc(p.status)}</span></h3>
+    ${I.text ? `<p>${esc(I.text)}</p>` : ""}
+    ${I.dauer ? `<div class="kv"><span>Dauer</span><span>${esc(I.dauer)}</span></div>` : ""}
+    ${I.treffpunkt ? `<div class="kv"><span>Treffpunkt</span><span>${esc(I.treffpunkt)}</span></div>` : ""}
+    ${p.details ? `<h4>Notiz</h4><p class="small">${esc(p.details)}</p>` : ""}
+    ${li("🎒 Mitnehmen", I.mitnehmen)}${li("💡 Tipps", I.tipps)}
+    ${b ? `<h4>🎫 Buchung</h4><div class="kv"><span>${esc(b.anbieter)}</span><span>${esc(b.nummer || "–")}</span></div>
+      <div class="kv"><span>Status</span><span>${esc(b.status)}</span></div>
+      ${b.preis != null ? `<div class="kv"><span>Preis</span><span>${esc(b.preis)} ${esc(b.waehrung || "")}</span></div>` : ""}
+      ${b.storno ? `<div class="kv"><span>Storno</span><span>${esc(b.storno)}</span></div>` : ""}` : ""}
+    <div style="margin-top:10px">${v ? `<button class="vbtn" id="pdv">🎫 Voucher / QR</button> ` : ""}${b ? `<button class="vbtn" id="pdb">Alle Buchungsdaten ›</button>` : ""}
+      ${p._u && canEdit() ? `<button class="vbtn" id="pde">✏️ Bearbeiten</button>` : ""}</div>
+    <div>${p.adresse ? mapLink(p.adresse) : ""}${liveLink(p)}${p.buchung_ref === "condor" ? appLink("condor") : p.buchung_ref === "db" ? appLink("db") : ""}</div>
+    ${!I.text && !p.details && !b ? `<p class="small muted">Keine weiteren Infos hinterlegt.</p>` : ""}</div>`);
+  const q = s => o.querySelector(s);
+  if (q("#pdv")) q("#pdv").onclick = () => showVoucher(p.buchung_ref);
+  if (q("#pdb")) q("#pdb").onclick = () => { o.remove(); openBooking(b.id); };
+  if (q("#pde")) q("#pde").onclick = () => { o.remove(); editProg(tag.datum, U.e[p.id]); };
+}
+
+/* Packliste: gemeinsame Haken */
+function isChecked(k){ const e = U.e["chk-" + k]; return e ? !!e.on : !!LS.get(k); }
+function setChecked(k, on){ if (!canEdit()) return; putEntry({ id: "chk-" + k, typ: "check", key: k, on }); }
+function migrateChecks(){
+  if (!canEdit() || LS.get("pk-mig")) return;
+  Object.keys(localStorage).filter(k => k.startsWith("pk-") && k !== "pk-mig" && LS.get(k) === "1" && !U.e["chk-" + k]).forEach(k => setChecked(k, true));
+  LS.set("pk-mig", "1");
+}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 boot();
 </script>
