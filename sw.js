@@ -1,5 +1,5 @@
 // Offline-Cache: erst Netz (max. 4 s), sonst Cache. So kommen Updates, sobald WLAN da ist.
-const CACHE = "karibik-1796761894053";
+const CACHE = "karibik-1796762589856";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "data.enc"];
 
 self.addEventListener("install", e => {
