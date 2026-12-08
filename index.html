@@ -141,6 +141,10 @@ details.wx .wb{padding:0 16px 14px}
 .wxwarn.bad{background:var(--bad-soft);border-color:var(--bad)}
 .wxbadge{background:var(--warn);color:#000;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
 .wxbadge.bad{background:var(--bad);color:#fff}
+.alert{background:var(--bad);color:#fff;border-radius:14px;padding:12px 14px;margin-top:12px}
+.alert b{display:block;margin-bottom:2px}
+.alert button{margin-top:8px;background:#fff;color:var(--bad);border:0;border-radius:10px;padding:6px 12px;font-weight:700}
+.lbtn{margin:6px 6px 0 0;display:inline-block;background:var(--sea-soft);color:var(--sea);border-radius:10px;padding:6px 10px;font-size:13px;text-decoration:none;font-weight:600}
 </style>
 </head>
 <body>
@@ -269,7 +273,8 @@ function progItem(p){
     <div class="b"><div class="ti">${esc(p.titel)} <span class="st ${statusCls(p.status)}">${esc(p.status)}</span></div>
     ${p.details ? `<div class="small muted">${esc(p.details)}</div>` : ""}
     ${b && b.nummer ? `<div class="small">Nr. <b>${esc(b.nummer)}</b>${b.zusatz ? " · " + esc(b.zusatz) : ""}</div>` : ""}
-    ${v ? `<button class="vbtn" data-v="${esc(p.buchung_ref)}">🎫 Voucher / QR zeigen</button>` : ""}</div></div>`;
+    ${v ? `<button class="vbtn" data-v="${esc(p.buchung_ref)}">🎫 Voucher / QR zeigen</button>` : ""}
+    ${liveLink(p)}</div></div>`;
 }
 function renderHeute(){
   const T = tage(), tag = T[state.idx], ti = todayIdx();
@@ -284,6 +289,7 @@ function renderHeute(){
   const isBday = tag.datum === "2027-01-01" && localISO() >= "2027-01-01";
 
   $("#main").innerHTML = `
+    ${alertsHTML()}
     ${ti.pre && state.idx === 0 ? `<div class="banner">Noch ${daysTo} ${daysTo===1?"Tag":"Tage"} bis zur Abreise ✈️</div>` : ""}
     <div class="daynav"><button id="prev" ${state.idx===0?"disabled":""}>‹</button>
       <div class="t"><b>${esc(fmtDate(tag.datum, true))}</b>
@@ -313,6 +319,8 @@ function renderHeute(){
   const ck = $("#cake"); if (ck) ck.onclick = () => maybeBirthday(true);
   document.querySelectorAll("[data-v]").forEach(b => b.onclick = e => { e.stopPropagation(); showVoucher(b.dataset.v); });
   document.querySelectorAll("[data-b]").forEach(el => el.onclick = () => openBooking(el.dataset.b));
+  document.querySelectorAll("[data-seen]").forEach(el => el.onclick = e => { e.stopPropagation(); LS.set("seen-" + el.dataset.seen, "1"); renderHeute(); });
+  document.querySelectorAll("a.lbtn").forEach(a => a.onclick = e => e.stopPropagation());
   bindSwipe($("#main"));
   renderCountdown();
   renderWeather(tag);
@@ -446,7 +454,7 @@ function renderInfos(){
     notfall: () => X.notfall.map(n => `<div class="card"><h3>${esc(n.titel)}</h3><div class="small">${esc(n.info)}</div>
       ${n.telefon ? `<a class="call ${n.whatsapp?"wa":""}" href="${n.whatsapp ? wa(n.telefon) : tel(n.telefon)}">${n.whatsapp ? "💬 WhatsApp" : "📞"} ${esc(n.telefon)}</a>` : ""}</div>`).join("")
       + `<div class="card"><h3>Notrufnummern je Insel</h3>${Object.values(X.inseln).map(i => `<div class="kv"><span>${i.flagge} ${esc(i.name)}</span><span>${esc(i.notruf)}</span></div>`).join("")}</div>`,
-    buchungen: () => R.buchungen.map(b => `<div class="card" id="bk-${esc(b.id)}"><h3>${esc(b.anbieter)}</h3>
+    buchungen: () => changesCard() + R.buchungen.map(b => `<div class="card" id="bk-${esc(b.id)}"><h3>${esc(b.anbieter)}</h3>
       <div class="kv"><span>Nummer</span><span>${esc(b.nummer || "–")}</span></div>
       ${b.zusatz ? `<div class="kv"><span>Zusatz</span><span>${esc(b.zusatz)}</span></div>` : ""}
       ${b.preis != null ? `<div class="kv"><span>Preis</span><span>${esc(b.preis)} ${esc(b.waehrung||"")}</span></div>` : ""}
@@ -623,6 +631,28 @@ async function doInstall(){
   $("#insthide", o).onclick = () => { LS.set("inst-hide", "1"); o.remove(); render(); };
 }
 
+
+/* ---------- Änderungsmeldungen (Flug/Bahn, von Claude geprüft) + Live-Status-Links ---------- */
+function meldungen(){ return (D.extras.status?.meldungen || []).slice().sort((a, b) => String(b.gemeldet).localeCompare(String(a.gemeldet))); }
+function alertsHTML(){
+  const neu = meldungen().filter(m => !LS.get("seen-" + m.id));
+  return neu.map(m => `<div class="alert"${m.ref ? ` data-b="${esc(m.ref)}"` : ""}><b>⚠️ ${esc(m.titel || "Änderung")}</b>${esc(m.text)}
+    <div class="small" style="opacity:.85;margin-top:4px">gemeldet ${esc(m.gemeldet)}${m.ref ? " · antippen für Buchung" : ""}</div>
+    <button data-seen="${esc(m.id)}">Gesehen</button></div>`).join("");
+}
+function changesCard(){
+  const st = D.extras.status || {}, ms = meldungen();
+  return `<div class="card"><h3>🔔 Änderungen Flug & Bahn</h3>
+    ${ms.length ? ms.map(m => `<div class="kv"><span class="small">${esc(m.gemeldet)}</span><span class="small">${esc(m.titel || "")}: ${esc(m.text)}</span></div>`).join("") : `<div class="small muted">Bisher keine Änderungen gemeldet.</div>`}
+    <div class="small muted" style="margin-top:6px">Claude prüft täglich die Mails von Condor, Check24 und DB${st.geprueft ? " · zuletzt mit Änderung: " + esc(st.geprueft) : ""}. Live-Status: Knöpfe bei Flug/Zug im Tagesprogramm.</div></div>`;
+}
+function liveLink(p){
+  const t = String(p.titel || "");
+  const fl = t.match(/\b(DE)\s?(\d{3,4})\b/), tr = t.match(/\b(ICE|IC|EC|RE)\s?(\d{1,5})\b/);
+  if (fl) return `<a class="lbtn" target="_blank" rel="noopener" href="https://www.flightradar24.com/data/flights/${fl[1].toLowerCase()}${fl[2]}">🔎 Live-Status ${fl[1]}${fl[2]}</a>`;
+  if (tr) return `<a class="lbtn" target="_blank" rel="noopener" href="https://www.zugfinder.net/de/zug-${tr[1]}_${tr[2]}">🔎 Live-Status ${tr[1]} ${tr[2]}</a>`;
+  return "";
+}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 boot();
 </script>
