@@ -159,6 +159,8 @@ details.wx .wb{padding:0 16px 14px}
 .pd .kv span:last-child{text-align:left;font-weight:500}
 .pd h4{margin:14px 0 4px;font-size:14px}
 .pd p{margin:6px 0;line-height:1.5}
+.abl{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.abl b{min-width:64px;font-variant-numeric:tabular-nums}
 .lbtn{margin:6px 6px 0 0;display:inline-block;background:var(--sea-soft);color:var(--sea);border-radius:10px;padding:6px 10px;font-size:13px;text-decoration:none;font-weight:600}
 </style>
 </head>
@@ -935,6 +937,8 @@ function showProg(p, tag){
     ${I.text ? `<p>${esc(I.text)}</p>` : ""}
     ${I.dauer ? `<div class="kv"><span>Dauer</span><span>${esc(I.dauer)}</span></div>` : ""}
     ${I.treffpunkt ? `<div class="kv"><span>Treffpunkt</span><span>${esc(I.treffpunkt)}</span></div>` : ""}
+    ${I.ablauf?.length ? `<h4>🗓️ Tagesablauf (Vorschlag)</h4>${I.ablauf.map(x => `<div class="abl"><b>${esc(x.zeit)}</b><span>${esc(x.text)}</span></div>`).join("")}` : ""}
+    ${I.kosten ? `<div class="kv"><span>Kosten (ca.)</span><span>${esc(I.kosten)}</span></div>` : ""}
     ${p.details ? `<h4>Notiz</h4><p class="small">${esc(p.details)}</p>` : ""}
     ${li("🎒 Mitnehmen", I.mitnehmen)}${li("💡 Tipps", I.tipps)}
     ${b ? `<h4>🎫 Buchung</h4><div class="kv"><span>${esc(b.anbieter)}</span><span>${esc(b.nummer || "–")}</span></div>
