@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b7a75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Karibik">
+<title>Karibik 26/27</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f4f1ea; --card:#ffffff; --ink:#1d2a2f; --muted:#5f6f75; --line:#e3ddd2;
+  --sea:#0b7a75; --sea-2:#0f9a93; --sea-soft:#dff1ef; --sand:#f6e7c8; --coral:#e2603f;
+  --ok:#2e8b57; --warn:#e0a100; --warn-soft:#fff3cc; --bad:#d23b2f; --bad-soft:#fde3df;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1719; --card:#172327; --ink:#e7efee; --muted:#9db0b2; --line:#26363b;
+  --sea:#3cc2b8; --sea-2:#5fd3ca; --sea-soft:#163b3a; --sand:#3a3222; --coral:#ff8a6a;
+  --warn-soft:#3d3210; --bad-soft:#3e1a16; --shadow:none;
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+a{color:var(--sea)}
+h1,h2,h3{margin:0;line-height:1.2}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header.top{position:sticky;top:0;z-index:5;background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+header.top .wrap{display:flex;align-items:center;gap:10px}
+header.top h1{font-size:18px;flex:1}
+header.top small{opacity:.85;font-size:12px}
+.iconbtn{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;padding:6px 10px;font-size:14px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;background:none;border:0;padding:8px 0 10px;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button span{font-size:22px;line-height:1}
+nav.tabs button.on{color:var(--sea);font-weight:600}
+.card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:14px 16px;margin:12px 0}
+.card h3{font-size:16px;margin-bottom:8px}
+.muted{color:var(--muted)} .small{font-size:13px}
+.daynav{display:flex;align-items:center;gap:8px;margin-top:12px}
+.daynav button{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:12px;width:44px;height:44px;font-size:20px}
+.daynav .t{flex:1;text-align:center}
+.daynav .t b{display:block;font-size:20px}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;background:var(--sea-soft);color:var(--sea)}
+.pill.today{background:var(--coral);color:#fff}
+.hero{background:linear-gradient(135deg,var(--sea),var(--sea-2));color:#fff;border-radius:18px;padding:16px;margin-top:12px}
+.hero .ort{font-size:24px;font-weight:700}
+.hero .row{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:14px}
+.hero .row div b{display:block;font-size:18px}
+.unv{background:rgba(255,255,255,.22);border-radius:6px;padding:1px 6px;font-size:11px;margin-left:4px}
+.countdown{border-radius:16px;padding:14px 16px;margin:12px 0;display:flex;align-items:center;gap:12px;border:2px solid}
+.countdown .big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.countdown .lbl{flex:1;font-size:14px}
+.countdown.green{background:var(--sea-soft);border-color:var(--sea);color:var(--ink)}
+.countdown.yellow{background:var(--warn-soft);border-color:var(--warn)}
+.countdown.red{background:var(--bad-soft);border-color:var(--bad);animation:pulse 1.6s infinite}
+.countdown button{background:none;border:1px solid currentColor;border-radius:10px;color:inherit;padding:6px 10px;font-size:13px}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(210,59,47,.15)}}
+.item{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.item .z{min-width:56px;font-weight:700;font-variant-numeric:tabular-nums;font-size:14px}
+.item .b{flex:1}
+.item .ti{font-weight:600}
+.st{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+.st.gebucht,.st.bezahlt,.st.bestaetigt{background:#dff3e6;color:#1d6b3e}
+.st.geplant{background:var(--sea-soft);color:var(--sea)}
+.st.optional{background:var(--line);color:var(--muted)}
+.st.offen{background:var(--bad);color:#fff}
+@media (prefers-color-scheme:dark){.st.gebucht,.st.bezahlt,.st.bestaetigt{background:#1d3b2a;color:#8fdcae}}
+.vbtn{margin-top:6px;background:var(--sand);border:0;border-radius:10px;padding:6px 10px;font-size:13px;color:var(--ink)}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fact{background:var(--bg);border-radius:12px;padding:8px 10px;font-size:13px}
+.fact b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
+.fact.wide{grid-column:1/-1}
+ul.clean{margin:0;padding-left:18px} ul.clean li{margin:3px 0}
+.mia{background:var(--sand);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:12px;text-align:center;color:var(--muted)}
+.list a.row,.list .row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.list .row:first-child{border-top:0}
+.list .row .d{min-width:62px;font-size:13px;color:var(--muted)}
+.list .row .o{flex:1;font-weight:600}
+.list .row.cur{background:var(--sea-soft);margin:0 -16px;padding:12px 16px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--sea);flex:none}
+.dot.open{background:transparent;border:2px dashed var(--muted)}
+.dot.warn{background:var(--bad)}
+.seg{display:flex;gap:6px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
+.seg button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:14px}
+.seg button.on{background:var(--sea);border-color:var(--sea);color:#fff}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.kv:first-child{border-top:0}
+.kv span:last-child{text-align:right;font-weight:600}
+.call{display:inline-block;margin:6px 8px 0 0;background:var(--sea);color:#fff;border-radius:10px;padding:7px 12px;text-decoration:none;font-size:14px;font-weight:600}
+.call.wa{background:#25a35a}
+.todo{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.todo:first-child{border-top:0}
+.todo .p{font-weight:800;color:var(--coral);min-width:22px}
+svg.map{width:100%;height:auto;background:var(--sea-soft);border-radius:14px}
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px}
+.overlay .box{background:var(--card);border-radius:18px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:14px;position:relative}
+.overlay img{width:100%;border-radius:12px;display:block;background:#fff}
+.overlay .x{position:sticky;top:0;float:right;background:var(--ink);color:var(--card);border:0;border-radius:999px;width:36px;height:36px;font-size:18px}
+.overlay .box.bday{background:linear-gradient(160deg,#ff9a76,#ffcf6b 60%,#7fd6c2);color:#2b1a12;text-align:center}
+.bday h2{font-size:26px;margin:10px 0 6px}
+.bday p{font-size:18px;margin:6px 0}
+.bday img{max-height:58vh;object-fit:cover}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:51;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,var(--sea),#0c4f63)}
+.lock .box{background:var(--card);border-radius:20px;padding:24px;width:100%;max-width:360px;text-align:center}
+.lock input{width:100%;font-size:18px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin:14px 0 10px}
+.lock button{width:100%;font-size:17px;padding:12px;border-radius:12px;border:0;background:var(--sea);color:#fff;font-weight:700}
+.err{color:var(--bad);font-size:14px;min-height:20px}
+.banner{background:var(--coral);color:#fff;border-radius:14px;padding:10px 14px;margin-top:12px;font-weight:600}
+.cake{background:none;border:0;font-size:28px;padding:0 4px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+const $ = (s, el=document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const b64e = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+
+let D = null;          // entschlüsseltes Bundle
+let state = { tab: "heute", idx: 0, infoSeg: "notfall", inselSeg: null };
+
+/* ---------- Entschlüsselung ---------- */
+async function loadEnc(){
+  const r = await fetch("data.enc?ts=" + Date.now(), { cache: "no-store" }).catch(() => fetch("data.enc"));
+  if (!r || !r.ok) throw new Error("Daten nicht erreichbar");
+  return r.json();
+}
+async function deriveKey(pw, salt){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name:"PBKDF2", salt, iterations:250000, hash:"SHA-256" }, base, { name:"AES-GCM", length:256 }, true, ["decrypt"]);
+}
+async function decrypt(enc, key){
+  const pt = await crypto.subtle.decrypt({ name:"AES-GCM", iv: b64d(enc.iv) }, key, b64d(enc.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function boot(){
+  let enc;
+  try { enc = await loadEnc(); } catch(e){ return showLock("Keine Daten geladen. Einmal mit Internet öffnen."); }
+  const saved = LS.get("k"), savedSalt = LS.get("salt");
+  if (saved && savedSalt === enc.salt){
+    try {
+      const key = await crypto.subtle.importKey("raw", b64d(saved), "AES-GCM", false, ["decrypt"]);
+      D = await decrypt(enc, key); return start();
+    } catch(e){ LS.del("k"); }
+  }
+  showLock("", enc);
+}
+function showLock(msg, enc){
+  $("#app").innerHTML = `<div class="lock"><form class="box" id="lf">
+    <div style="font-size:44px">🌴</div><h2>Karibik 26/27</h2>
+    <p class="muted small">Familien-Passwort eingeben. Es wird auf diesem Handy gespeichert.</p>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Passwort" ${enc ? "" : "disabled"}>
+    <div class="err" id="er">${esc(msg)}</div>
+    <button ${enc ? "" : "disabled"}>Öffnen</button></form></div>`;
+  if (!enc) return;
+  $("#pw").focus();
+  $("#lf").onsubmit = async ev => {
+    ev.preventDefault(); $("#er").textContent = "Prüfe …";
+    try {
+      const key = await deriveKey($("#pw").value, b64d(enc.salt));
+      D = await decrypt(enc, key);
+      LS.set("k", b64e(await crypto.subtle.exportKey("raw", key))); LS.set("salt", enc.salt);
+      start();
+    } catch(e){ $("#er").textContent = "Falsches Passwort."; }
+  };
+}
+
+/* ---------- Zeit-Helfer (Karibik = UTC-4, fest) ---------- */
+const TZ = "-04:00";
+const tage = () => D.reise.tage;
+// "Heute" unabhängig von der Handy-Zeitzone: in der Karibik zählt AST, davor/danach Deutschland.
+function isoIn(tz, d){ return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year:"numeric", month:"2-digit", day:"2-digit" }).format(d); }
+function localISO(d = new Date()){
+  const ast = isoIn("America/Santo_Domingo", d);
+  return (ast >= "2026-12-22" && ast <= "2027-01-08") ? ast : isoIn("Europe/Berlin", d);
+}
+function fmtDate(iso, long){
+  const d = new Date(iso + "T12:00:00");
+  return d.toLocaleDateString("de-DE", long ? { weekday:"long", day:"numeric", month:"long" } : { weekday:"short", day:"2-digit", month:"2-digit" });
+}
+function parseHM(s){ const m = String(s||"").match(/(\d{1,2}):(\d{2})/); return m ? [ +m[1], +m[2] ] : null; }
+function todayIdx(){
+  const t = localISO(), T = tage();
+  if (t < T[0].datum) return { idx:0, pre:true };
+  if (t > T[T.length-1].datum) return { idx:T.length-1, post:true };
+  const i = T.findIndex(x => x.datum === t);
+  return { idx: i < 0 ? 0 : i };
+}
+function allAboard(tag){
+  const fix = D.extras.alle_an_bord?.[tag.datum];
+  const lz = tag.liegezeit;
+  let hm = parseHM(fix), est = false;
+  if (!hm && lz && lz.ab){ const ab = parseHM(lz.ab); if (ab){ let m = ab[0]*60+ab[1]-30; hm = [Math.floor(m/60), m%60]; est = true; } }
+  if (!hm) return null;
+  const at = new Date(`${tag.datum}T${String(hm[0]).padStart(2,"0")}:${String(hm[1]).padStart(2,"0")}:00${TZ}`);
+  return { at, est, label: `${String(hm[0]).padStart(2,"0")}:${String(hm[1]).padStart(2,"0")}` };
+}
+
+/* ---------- Start / Navigation ---------- */
+function start(){
+  state.idx = todayIdx().idx;
+  render();
+  maybeBirthday(false);
+  clearInterval(window._tick); window._tick = setInterval(() => { if (state.tab === "heute") renderCountdown(); }, 15000);
+}
+function setTab(t){ state.tab = t; window.scrollTo(0,0); render(); }
+function render(){
+  const tabs = [["heute","☀️","Heute"],["route","🗺️","Route"],["inseln","🏝️","Inseln"],["infos","📋","Infos"]];
+  $("#app").innerHTML = `
+  <header class="top"><div class="wrap"><h1>🌴 Karibik 26/27</h1><small>Stand ${esc(D.version)}</small>
+    <button class="iconbtn" id="upd" title="Aktualisieren">⟳</button></div></header>
+  <main class="wrap" id="main"></main>
+  <nav class="tabs">${tabs.map(([k,i,l]) => `<button data-tab="${k}" class="${state.tab===k?"on":""}"><span>${i}</span>${l}</button>`).join("")}</nav>`;
+  document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+  $("#upd").onclick = () => { location.reload(); };
+  ({ heute: renderHeute, route: renderRoute, inseln: renderInseln, infos: renderInfos })[state.tab]();
+}
+
+/* ---------- Heute ---------- */
+function statusCls(s){ s = String(s||"").toLowerCase(); if (s.startsWith("offen")) return "offen"; if (s.startsWith("geplant")) return "geplant"; if (s.startsWith("optional")) return "optional"; if (s.startsWith("bestätigt")) return "bestaetigt"; if (s.startsWith("bezahlt")) return "bezahlt"; return "gebucht"; }
+function progItem(p){
+  const v = p.buchung_ref && D.extras.voucher[p.buchung_ref];
+  const b = p.buchung_ref && D.reise.buchungen.find(x => x.id === p.buchung_ref);
+  return `<div class="item"><div class="z">${esc(p.zeit || "–")}${p.ende ? `<div class="muted small">bis ${esc(p.ende)}</div>` : ""}</div>
+    <div class="b"><div class="ti">${esc(p.titel)} <span class="st ${statusCls(p.status)}">${esc(p.status)}</span></div>
+    ${p.details ? `<div class="small muted">${esc(p.details)}</div>` : ""}
+    ${b && b.nummer ? `<div class="small">Nr. <b>${esc(b.nummer)}</b>${b.zusatz ? " · " + esc(b.zusatz) : ""}</div>` : ""}
+    ${v ? `<button class="vbtn" data-v="${esc(p.buchung_ref)}">🎫 Voucher / QR zeigen</button>` : ""}</div></div>`;
+}
+function renderHeute(){
+  const T = tage(), tag = T[state.idx], ti = todayIdx();
+  const isToday = tag.datum === localISO();
+  const inselKey = D.extras.tag_insel[tag.datum], insel = inselKey && D.extras.inseln[inselKey];
+  const lz = tag.liegezeit, aa = allAboard(tag);
+  const bord = D.extras.bordprogramm[tag.datum] || [];
+  const extraH = D.extras.tag_hinweise_extra?.[tag.datum] || [];
+  const hinweise = [...(tag.hinweise||[]), ...extraH];
+  const onShip = tag.datum >= D.reise.schiff.von && tag.datum <= D.reise.schiff.bis;
+  const daysTo = Math.ceil((new Date(T[0].datum+"T00:00:00") - new Date(localISO()+"T00:00:00"))/864e5);
+  const isBday = tag.datum === "2027-01-01" && localISO() >= "2027-01-01";
+
+  $("#main").innerHTML = `
+    ${ti.pre && state.idx === 0 ? `<div class="banner">Noch ${daysTo} ${daysTo===1?"Tag":"Tage"} bis zur Abreise ✈️</div>` : ""}
+    <div class="daynav"><button id="prev" ${state.idx===0?"disabled":""}>‹</button>
+      <div class="t"><b>${esc(fmtDate(tag.datum, true))}</b>
+        <span class="pill ${isToday?"today":""}">${isToday ? "Heute" : "Tag " + (state.idx+1) + " von " + T.length}</span>
+        ${!isToday ? ` <a href="#" id="toToday" class="small">→ heute</a>` : ""}</div>
+      <button id="next" ${state.idx===T.length-1?"disabled":""}>›</button></div>
+    <div class="hero"><div class="ort">${insel ? insel.flagge + " " : ""}${esc(tag.ort)} ${isBday ? `<button class="cake" id="cake">🎂</button>` : ""}</div>
+      ${lz ? `<div class="row"><div>Ankunft<b>${esc(lz.an || "?")}</b></div><div>Abfahrt<b>${esc(lz.ab || "?")}</b></div>
+        <div>Alle an Bord<b>${aa ? esc(aa.label) + (aa.est ? '<span class="unv">geschätzt</span>' : "") : "?"}</b></div></div>
+        ${lz.verifiziert === false ? `<div class="small" style="margin-top:6px;opacity:.9">⚠️ Zeiten unbestätigt – in Meine-Reise-App prüfen${lz.hinweis ? " · " + esc(lz.hinweis) : ""}</div>` : ""}`
+        : `<div class="small" style="margin-top:4px;opacity:.9">${esc({anreise:"Anreisetag",land:"Landtag",seetag:"Seetag – den ganzen Tag an Bord 🌊",ausschiffung:"Ausschiffung",abreise:"Heimreise",einschiffung:"Einschiffung"}[tag.typ] || "")}</div>`}
+    </div>
+    <div id="cd"></div>
+    <div class="card"><h3>📅 Programm</h3>
+      ${tag.programm.length ? tag.programm.map(progItem).join("") :
+        `<div class="empty">Noch nichts geplant${insel ? " – Ideen siehe unten" : ""}</div>`}
+    </div>
+    ${hinweise.length ? `<div class="card"><h3>💡 Hinweise</h3><ul class="clean">${hinweise.map(h => `<li>${esc(h)}</li>`).join("")}</ul></div>` : ""}
+    ${onShip ? `<div class="card"><h3>🚢 An Bord heute</h3>${bord.length ? `<ul class="clean">${bord.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : `<div class="muted small">Noch kein Tagesprogramm eingetragen – Foto vom Bordprogramm an Claude schicken.</div>`}</div>` : ""}
+    ${insel ? inselCard(insel, !tag.programm.length) : ""}
+  `;
+  $("#prev").onclick = () => { state.idx--; renderHeute(); window.scrollTo(0,0); };
+  $("#next").onclick = () => { state.idx++; renderHeute(); window.scrollTo(0,0); };
+  const tt = $("#toToday"); if (tt) tt.onclick = e => { e.preventDefault(); state.idx = todayIdx().idx; renderHeute(); };
+  const ck = $("#cake"); if (ck) ck.onclick = () => maybeBirthday(true);
+  document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => showVoucher(b.dataset.v));
+  bindSwipe($("#main"));
+  renderCountdown();
+}
+function inselCard(i, emph){
+  return `<div class="card"><h3>${i.flagge} ${esc(i.name)}</h3>
+    <div class="facts">
+      <div class="fact wide"><b>Währung</b>${esc(i.waehrung)}</div>
+      <div class="fact wide"><b>Handy / Roaming</b>${esc(i.mobilfunk)}</div>
+      <div class="fact"><b>Sprache</b>${esc(i.sprache)}</div>
+      <div class="fact"><b>Steckdose</b>${esc(i.strom)}</div>
+      <div class="fact"><b>Trinkgeld</b>${esc(i.trinkgeld)}</div>
+      <div class="fact"><b>Notruf</b>${esc(i.notruf)}</div>
+    </div>
+    <h3 style="margin-top:12px">${emph ? "✨ Ideen für heute" : "⭐ Top-Aktivitäten"}</h3>
+    <ul class="clean">${i.top.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+    <h3 style="margin-top:12px">📜 Kurz erklärt</h3><div class="small">${esc(i.geschichte)}</div>
+    <div class="mia">🐢 <b>Wusstest du, Mia?</b> ${esc(i.mia)}</div></div>`;
+}
+function renderCountdown(){
+  const box = $("#cd"); if (!box) return;
+  const tag = tage()[state.idx];
+  if (tag.datum !== localISO() || !tag.liegezeit) { box.innerHTML = ""; return; }
+  const aa = allAboard(tag);
+  if (!aa) { box.innerHTML = `<div class="countdown green"><div class="lbl">⏱️ „Alle an Bord“-Zeit unbekannt – im Tagesprogramm nachsehen und Claude schicken.</div></div>`; return; }
+  const ms = aa.at - Date.now();
+  if (ms > 3*3600e3) { box.innerHTML = ""; return; }
+  const lvl = ms <= 3600e3 ? "red" : ms <= 2*3600e3 ? "yellow" : "green";
+  const hid = LS.get("cdhide-" + tag.datum);
+  if (hid && !(lvl === "red" && hid !== "red")) { box.innerHTML = ""; return; }
+  const left = Math.max(0, ms), h = Math.floor(left/3600e3), m = Math.floor(left%3600e3/60e3);
+  box.innerHTML = `<div class="countdown ${lvl}"><div class="big">${ms <= 0 ? "JETZT" : `${h}:${String(m).padStart(2,"0")}`}</div>
+    <div class="lbl"><b>${ms <= 0 ? "Alle an Bord – sofort zum Schiff!" : "bis „Alle an Bord“ " + aa.label}</b>${aa.est ? " (geschätzt)" : ""}<br>
+    <span class="small">Abfahrt ${esc(tag.liegezeit.ab || "?")}</span></div>
+    <button id="cdx">Ausblenden</button></div>`;
+  $("#cdx").onclick = () => { LS.set("cdhide-" + tag.datum, lvl); box.innerHTML = ""; };
+}
+function bindSwipe(el){
+  let x0 = null, y0 = null;
+  el.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive:true });
+  el.addEventListener("touchend", e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5){
+      const n = state.idx + (dx < 0 ? 1 : -1);
+      if (n >= 0 && n < tage().length){ state.idx = n; renderHeute(); window.scrollTo(0,0); }
+    }
+  }, { passive:true });
+}
+
+/* ---------- Overlays ---------- */
+function overlay(html, cls=""){
+  const o = document.createElement("div"); o.className = "overlay";
+  o.innerHTML = `<div class="box ${cls}"><button class="x">✕</button>${html}</div>`;
+  o.onclick = e => { if (e.target === o || e.target.classList.contains("x")) o.remove(); };
+  document.body.appendChild(o); return o;
+}
+function showVoucher(ref){
+  const b = D.reise.buchungen.find(x => x.id === ref);
+  const imgs = D.extras.voucher[ref].map(p => `<img src="${D.img[p]}" alt="Voucher">`).join("<br>");
+  overlay(`<h3>${esc(b ? b.anbieter : ref)}</h3><p class="small">Nr. <b>${esc(b?.nummer || "")}</b> · Helligkeit hochdrehen</p>${imgs}
+    <p class="small muted">Ausdruck trotzdem mitnehmen – DAT verlangt Papier/Voucher zum Einsteigen.</p>`);
+}
+function maybeBirthday(force){
+  if (!D.bday) return;
+  const t = localISO();
+  if (!force && (t !== "2027-01-01" || LS.get("bday-shown"))) return;
+  LS.set("bday-shown", "1");
+  overlay(`<img src="${D.bday}" alt="Steffi">
+    <h2>Liebe Steffi, alles Gute zu Deinem 50. Geburtstag! 🎉</h2>
+    <p>Kaum zu glauben – Du siehst aus wie 30!</p>
+    <p style="font-size:26px;font-weight:800">Happy Birthday!!! 🥳🎂</p>`, "bday");
+  const c = document.createElement("div"); c.className = "confetti";
+  const cols = ["#e2603f","#ffcf6b","#0f9a93","#7fd6c2","#ff8fb1","#6a8cff"];
+  for (let i=0;i<120;i++){ const s = document.createElement("i"); s.style.left = Math.random()*100+"vw"; s.style.background = cols[i%cols.length];
+    s.style.animationDuration = (2.5+Math.random()*3)+"s"; s.style.animationDelay = (Math.random()*1.5)+"s"; c.appendChild(s); }
+  document.body.appendChild(c); setTimeout(() => c.remove(), 8000);
+}
+
+/* ---------- Route ---------- */
+function renderRoute(){
+  const T = tage(), cur = todayIdx().idx;
+  $("#main").innerHTML = `<div class="card">${mapSVG()}<div class="small muted" style="margin-top:6px">Tippe auf einen Hafen, um den Tag zu öffnen.</div></div>
+    <div class="card list">${T.map((t,i) => {
+      const openP = t.programm.some(p => statusCls(p.status) === "offen");
+      const dot = openP ? "warn" : t.programm.length ? "" : "open";
+      return `<a href="#" class="row ${i===cur?"cur":""}" data-i="${i}"><span class="d">${esc(fmtDate(t.datum))}</span><span class="dot ${dot}"></span>
+        <span class="o">${esc(t.ort)}</span><span class="small muted">${t.programm.length ? t.programm.length + " Termin" + (t.programm.length>1?"e":"") : "offen"}</span></a>`; }).join("")}</div>
+    <div class="small muted">● geplant/gebucht &nbsp; ◌ noch nichts geplant &nbsp; <span style="color:var(--bad)">●</span> offene Lücke</div>`;
+  document.querySelectorAll("[data-i]").forEach(a => a.onclick = e => { e.preventDefault(); state.idx = +a.dataset.i; setTab("heute"); });
+  document.querySelectorAll("[data-day]").forEach(g => g.onclick = () => { const i = T.findIndex(t => t.datum === g.dataset.day); if (i>=0){ state.idx = i; setTab("heute"); } });
+}
+function mapSVG(){
+  const K = D.extras.karte, W = 360, H = 340;
+  const lon0=-70.0, lon1=-57.9, lat0=11.5, lat1=19.2;
+  const px = o => [ (o.lon-lon0)/(lon1-lon0)*W, H - (o.lat-lat0)/(lat1-lat0)*H ];
+  const by = Object.fromEntries(K.orte.map(o => [o.id,o]));
+  const pts = K.route.map(id => px(by[id]).map(n => n.toFixed(1)).join(",")).join(" ");
+  const today = localISO();
+  const curId = (K.orte.find(o => o.datum === today) || {}).id;
+  const lab = { puntacana:[8,-6,"start"], laromana:[4,16,"start"], philipsburg:[9,4,"start"], basseterre:[-9,4,"end"], pointeapitre:[-9,4,"end"], roseau:[-9,4,"end"],
+    fortdefrance:[-9,2,"end"], castries:[-9,8,"end"], bridgetown:[-2,-11,"middle"], kingstown:[-9,6,"end"], stgeorges:[-9,4,"end"] };
+  return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Routenkarte">
+    <path d="M0,${px({lon:-70,lat:19.2})[1]} L${px({lon:-69,lat:19.2})[0]},${px({lon:-69,lat:19.2})[1]} L${px({lon:-68.3,lat:18.6})[0]},${px({lon:-68.3,lat:18.6})[1]} L${px({lon:-68.5,lat:18.2})[0]},${px({lon:-68.5,lat:18.2})[1]} L0,${px({lon:-70,lat:18.2})[1]} Z" fill="var(--sand)" opacity=".9"/>
+    <polyline points="${pts}" fill="none" stroke="var(--sea)" stroke-width="2" stroke-dasharray="5 4" opacity=".8"/>
+    ${K.orte.map(o => { const [x,y] = px(o), l = lab[o.id] || [8,4,"start"], on = o.id === curId;
+      return `<g ${o.datum ? `data-day="${o.datum}" style="cursor:pointer"` : ""}>
+        <circle cx="${x}" cy="${y}" r="${on?9:6}" fill="${on ? "var(--coral)" : "var(--sea)"}" stroke="#fff" stroke-width="2"/>
+        <circle cx="${x}" cy="${y}" r="16" fill="transparent"/>
+        <text x="${x+l[0]}" y="${y+l[1]}" text-anchor="${l[2]}" font-size="11" font-weight="600" fill="var(--ink)">${esc(o.name)}${o.datum ? " " + o.datum.slice(8,10)+"."+o.datum.slice(5,7)+"." : ""}</text></g>`; }).join("")}
+  </svg>`;
+}
+
+/* ---------- Inseln ---------- */
+function renderInseln(){
+  const I = D.extras.inseln, keys = Object.keys(I);
+  if (!state.inselSeg) state.inselSeg = D.extras.tag_insel[localISO()] || keys[0];
+  $("#main").innerHTML = `<div class="seg">${keys.map(k => `<button data-k="${k}" class="${k===state.inselSeg?"on":""}">${I[k].flagge} ${esc(I[k].name.split(" ")[0])}</button>`).join("")}</div>
+    ${inselCard(I[state.inselSeg])}`;
+  document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { state.inselSeg = b.dataset.k; renderInseln(); });
+}
+
+/* ---------- Infos ---------- */
+function tel(n){ return "tel:" + String(n).split("/")[0].replace(/[^\d+]/g, ""); }
+function wa(n){ return "https://wa.me/" + String(n).replace(/[^\d]/g, ""); }
+function renderInfos(){
+  const segs = [["notfall","🆘 Notfall"],["buchungen","🎫 Buchungen"],["kontakte","📞 Kontakte"],["versicherung","🛡️ Versicherung"],["todo","✅ Offen"],["pack","🎒 Packliste"],["geld","💵 Geld"],["schiff","🚢 Schiff"]];
+  const R = D.reise, X = D.extras;
+  const body = {
+    notfall: () => X.notfall.map(n => `<div class="card"><h3>${esc(n.titel)}</h3><div class="small">${esc(n.info)}</div>
+      ${n.telefon ? `<a class="call ${n.whatsapp?"wa":""}" href="${n.whatsapp ? wa(n.telefon) : tel(n.telefon)}">${n.whatsapp ? "💬 WhatsApp" : "📞"} ${esc(n.telefon)}</a>` : ""}</div>`).join("")
+      + `<div class="card"><h3>Notrufnummern je Insel</h3>${Object.values(X.inseln).map(i => `<div class="kv"><span>${i.flagge} ${esc(i.name)}</span><span>${esc(i.notruf)}</span></div>`).join("")}</div>`,
+    buchungen: () => R.buchungen.map(b => `<div class="card"><h3>${esc(b.anbieter)}</h3>
+      <div class="kv"><span>Nummer</span><span>${esc(b.nummer || "–")}</span></div>
+      ${b.zusatz ? `<div class="kv"><span>Zusatz</span><span>${esc(b.zusatz)}</span></div>` : ""}
+      ${b.preis != null ? `<div class="kv"><span>Preis</span><span>${esc(b.preis)} ${esc(b.waehrung||"")}</span></div>` : ""}
+      <div class="kv"><span>Status</span><span>${esc(b.status)}</span></div>
+      ${b.storno ? `<div class="kv"><span>Storno</span><span>${esc(b.storno)}</span></div>` : ""}
+      <div class="small muted" style="margin-top:6px">${esc(b.details||"")}</div>
+      ${X.voucher[b.id] ? `<button class="vbtn" data-v="${b.id}">🎫 Voucher / QR zeigen</button>` : ""}</div>`).join("")
+      + `<div class="card"><h3>Transfer-Hinweise DAT</h3><ul class="clean">${R.transfer_hinweise.map(h => `<li>${esc(h)}</li>`).join("")}</ul></div>`,
+    kontakte: () => R.kontakte.map(k => `<div class="card"><h3>${esc(k.name)}</h3><div class="small muted">${esc([k.firma,k.rolle].filter(Boolean).join(" · "))}</div>
+      ${k.adresse ? `<div class="small">${esc(k.adresse)}</div>` : ""}
+      ${k.telefon ? String(k.telefon).split("/").map(t => `<a class="call" href="${tel(t)}">📞 ${esc(t.trim())}</a>`).join("") : ""}
+      ${k.whatsapp ? `<a class="call wa" href="${wa(k.whatsapp)}">💬 ${esc(k.whatsapp)}</a>` : ""}
+      ${k.email ? `<a class="call" style="background:var(--muted)" href="mailto:${esc(k.email)}">✉️ Mail</a>` : ""}</div>`).join(""),
+    versicherung: () => R.versicherungen.map(v => `<div class="card"><h3>${esc(v.typ)}</h3><div class="small muted">${esc(v.anbieter||"")}${v.tarif ? " · " + esc(v.tarif) : ""}</div>
+      ${v.schein_nr ? `<div class="kv"><span>Schein-Nr.</span><span>${esc(v.schein_nr)}</span></div>` : ""}
+      ${v.summe_eur ? `<div class="kv"><span>Summe</span><span>${esc(v.summe_eur)} €</span></div>` : ""}
+      ${v.status ? `<div class="kv"><span>Status</span><span>${esc(v.status)}</span></div>` : ""}
+      ${v.notruf_24h ? `<a class="call" href="${tel(v.notruf_24h)}">🆘 24h ${esc(v.notruf_24h)}</a>` : ""}
+      ${v.hinweise ? `<ul class="clean small" style="margin-top:8px">${v.hinweise.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}</div>`).join(""),
+    todo: () => `<div class="card">${R.offene_punkte.map(o => `<div class="todo"><span class="p">${o.prio}</span><div><b>${esc(o.titel)}</b>${o.faellig ? ` <span class="st offen">bis ${esc(fmtDate(o.faellig))}</span>` : ""}
+      ${o.details ? `<div class="small muted">${esc(o.details)}</div>` : ""}</div></div>`).join("")}</div>`,
+    pack: () => X.packliste.map(g => `<div class="card"><h3>${esc(g.gruppe)}</h3>${g.items.map((it,j) => { const k = "pk-" + g.gruppe + j;
+      return `<label class="todo" style="align-items:center"><input type="checkbox" data-pk="${esc(k)}" ${LS.get(k) ? "checked" : ""}> <span>${esc(it)}</span></label>`; }).join("")}</div>`).join("")
+      + `<div class="card small">${esc(X.gepaeck_regeln)}</div>`,
+    geld: () => `<div class="card"><ul class="clean">${X.geld.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>`,
+    schiff: () => { const s = R.schiff; return `<div class="card"><h3>${esc(s.name)}</h3>
+      ${[["Route",s.route],["Zeitraum",fmtDate(s.von)+" – "+fmtDate(s.bis)],["Kabine",s.kabine],["Tarif",s.tarif],["Verpflegung",s.verpflegung],["Vorgang",s.vorgangsnummer],["Gebucht über",s.gebucht_ueber],["Flagge",s.flaggenstaat]]
+        .map(([k,v]) => `<div class="kv"><span>${k}</span><span>${esc(v)}</span></div>`).join("")}
+      <p class="small">${esc(s.bordhospital)}</p><p class="small">Portal: ${esc(s.portal)}</p></div>
+      <div class="card"><h3>Reisende</h3>${R.reisende.map(r => `<div class="kv"><span>${esc(r.name)}</span><span class="small">${esc(r.rolle || r.hinweis || "")}</span></div>`).join("")}</div>`; }
+  };
+  $("#main").innerHTML = `<div class="seg">${segs.map(([k,l]) => `<button data-s="${k}" class="${k===state.infoSeg?"on":""}">${l}</button>`).join("")}</div>${body[state.infoSeg]()}`;
+  document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { state.infoSeg = b.dataset.s; renderInfos(); });
+  document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => showVoucher(b.dataset.v));
+  document.querySelectorAll("[data-pk]").forEach(c => c.onchange = () => c.checked ? LS.set(c.dataset.pk,"1") : LS.del(c.dataset.pk));
+}
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+boot();
+</script>
+</body>
+</html>
