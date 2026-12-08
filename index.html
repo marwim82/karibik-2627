@@ -153,6 +153,7 @@ details.wx .wb{padding:0 16px 14px}
 .fbtns button{border:0;border-radius:10px;padding:9px 16px;font-size:15px;font-weight:700}
 .fbtns .ok{background:var(--sea);color:#fff}
 .fbtns .del{background:var(--bad-soft);color:var(--bad);margin-right:auto}
+.shipbtn{display:inline-block;margin-top:10px;background:rgba(255,255,255,.22);color:#fff;border-radius:10px;padding:7px 12px;font-size:14px;font-weight:700;text-decoration:none}
 .lbtn{margin:6px 6px 0 0;display:inline-block;background:var(--sea-soft);color:var(--sea);border-radius:10px;padding:6px 10px;font-size:13px;text-decoration:none;font-weight:600}
 </style>
 </head>
@@ -285,7 +286,7 @@ function progItem(p){
     ${p.details ? `<div class="small muted">${esc(p.details)}</div>` : ""}
     ${b && b.nummer ? `<div class="small">Nr. <b>${esc(b.nummer)}</b>${b.zusatz ? " · " + esc(b.zusatz) : ""}</div>` : ""}
     ${v ? `<button class="vbtn" data-v="${esc(p.buchung_ref)}">🎫 Voucher / QR zeigen</button>` : ""}
-    ${liveLink(p)}${p.buchung_ref === "condor" ? appLink("condor") : p.buchung_ref === "db" ? appLink("db") : ""}</div></div>`;
+    ${p.adresse ? mapLink(p.adresse) : ""}${liveLink(p)}${p.buchung_ref === "condor" ? appLink("condor") : p.buchung_ref === "db" ? appLink("db") : ""}</div></div>`;
 }
 function renderHeute(){
   const T = tage(), tag = T[state.idx], ti = todayIdx();
@@ -311,6 +312,7 @@ function renderHeute(){
       ${lz ? `<div class="row"><div>Ankunft<b>${esc(lz.an || "?")}</b></div><div>Abfahrt<b>${esc(lz.ab || "?")}</b></div>
         <div ${canEdit() ? `id="aabedit" style="cursor:pointer"` : ""}>Alle an Bord${canEdit() ? " ✏️" : ""}<b>${aa ? esc(aa.label) + (aa.est ? '<span class="unv">geschätzt</span>' : "") : parseHM(lz.ab) ? "?" : "–"}</b></div></div>
         ${lz.verifiziert !== false && (lz.liegeplatz || lz.hinweis) ? `<div class="small" style="margin-top:6px;opacity:.9">⚓ ${esc([lz.liegeplatz, lz.hinweis].filter(Boolean).join(" · "))}</div>` : ""}
+        ${lz.adresse ? `<a class="shipbtn" target="_blank" rel="noopener" href="${mapsUrl(lz.adresse)}">🚢 Zum Schiff navigieren</a>` : ""}
         ${lz.verifiziert === false ? `<div class="small" style="margin-top:6px;opacity:.9">⚠️ Zeiten unbestätigt – in Meine-Reise-App prüfen${lz.hinweis ? " · " + esc(lz.hinweis) : ""}</div>` : ""}`
         : `<div class="small" style="margin-top:4px;opacity:.9">${esc({anreise:"Anreisetag",land:"Landtag",seetag:"Seetag – den ganzen Tag an Bord 🌊",ausschiffung:"Ausschiffung",abreise:"Heimreise",einschiffung:"Einschiffung"}[tag.typ] || "")}</div>`}
     </div>
@@ -483,12 +485,13 @@ function renderInfos(){
       <div class="kv"><span>Status</span><span>${esc(b.status)}</span></div>
       ${b.storno ? `<div class="kv"><span>Storno</span><span>${esc(b.storno)}</span></div>` : ""}
       <div class="small muted" style="margin-top:6px">${esc(b.details||"")}</div>
+      ${b.adresse ? mapLink(b.adresse) : ""}
       ${X.voucher[b.id] ? `<button class="vbtn" data-v="${b.id}">🎫 Voucher / QR zeigen</button>` : ""}
       ${(() => { const used = R.tage.flatMap(t => t.programm.filter(p => p.buchung_ref === b.id).map(p => fmtDate(t.datum) + (p.zeit ? " " + p.zeit : ""))); return used.length ? `<div class="small" style="margin-top:6px">📅 ${esc(used.join(" · "))}</div>` : ""; })()}
       ${state.from === b.id ? `<a href="#" class="backlink" data-back>‹ zurück zum Tag</a>` : ""}</div>`).join("")
       + `<div class="card"><h3>Transfer-Hinweise DAT</h3><ul class="clean">${R.transfer_hinweise.map(h => `<li>${esc(h)}</li>`).join("")}</ul></div>`,
     kontakte: () => R.kontakte.map(k => `<div class="card"><h3>${esc(k.name)}</h3><div class="small muted">${esc([k.firma,k.rolle].filter(Boolean).join(" · "))}</div>
-      ${k.adresse ? `<div class="small">${esc(k.adresse)}</div>` : ""}
+      ${k.adresse ? `<div class="small">${esc(k.adresse)}</div>${mapLink(k.adresse)}` : ""}
       ${k.telefon ? String(k.telefon).split("/").map(t => `<a class="call" href="${tel(t)}">📞 ${esc(t.trim())}</a>`).join("") : ""}
       ${k.whatsapp ? `<a class="call wa" href="${wa(k.whatsapp)}">💬 ${esc(k.whatsapp)}</a>` : ""}
       ${k.email ? `<a class="call" style="background:var(--muted)" href="mailto:${esc(k.email)}">✉️ Mail</a>` : ""}</div>`).join(""),
@@ -911,6 +914,10 @@ function editPack(gruppe, x){
   formDialog(x ? "Packlisten-Punkt" : "Punkt hinzufügen – " + gruppe, [{ name: "text", label: "Was", value: x?.text, ph: "z. B. Taucherbrille Mia" }],
     v => { if (v.text.trim()) putEntry({ ...(x || { id: uid(), typ: "pack", gruppe }), text: v.text.trim() }); }, x ? () => delEntry(x.id) : null);
 }
+
+/* Google Maps: Adresse als Ziel (öffnet die Maps-App, falls installiert) */
+const mapsUrl = a => "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(a);
+const mapLink = a => `<a class="lbtn" target="_blank" rel="noopener" href="${mapsUrl(a)}">📍 Route in Google Maps</a>`;
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 boot();
 </script>
