@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0b7a75">
+<meta name="theme-color" content="#08524f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Karibik">
@@ -166,6 +166,94 @@ details.wx .wb{padding:0 16px 14px}
 .abl{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:15.5px}
 .abl b{min-width:64px;font-variant-numeric:tabular-nums}
 .lbtn{margin:6px 6px 0 0;display:inline-block;background:var(--sea-soft);color:var(--sea);border-radius:10px;padding:6px 10px;font-size:15px;text-decoration:none;font-weight:600}
+/* ===== Premium-Look ===== */
+:root{
+  --bg:#f3efe7; --card:#fffdf9; --ink:#14262b; --muted:#66777b; --line:#e8e1d4;
+  --sea:#0a6f6a; --sea-2:#13948b; --sea-soft:#e2f1ee; --sand:#f3e6cc; --gold:#b8873b; --coral:#e0623f;
+  --shadow:0 1px 1px rgba(20,38,43,.04),0 6px 20px -6px rgba(20,38,43,.14),0 18px 40px -24px rgba(20,38,43,.22);
+  --hair:1px solid rgba(20,38,43,.07);
+  --display:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,ui-serif,serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0a1315; --card:#121e21; --ink:#eaf2f0; --muted:#93a8aa; --line:#213236;
+  --sea:#47c9bd; --sea-2:#7fded3; --sea-soft:#15312f; --sand:#33291b; --gold:#e3b766; --coral:#ff8b68;
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px -12px rgba(0,0,0,.6);
+  --hair:1px solid rgba(255,255,255,.06);
+}}
+html,body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Roboto,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;letter-spacing:-.005em}
+body{background:
+  radial-gradient(1200px 500px at 110% -10%,rgba(19,148,139,.10),transparent 60%),
+  radial-gradient(900px 500px at -20% 0%,rgba(184,135,59,.08),transparent 60%),var(--bg);background-attachment:fixed;
+  padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+/* Kopfzeile: Glas */
+header.top{background:linear-gradient(180deg,rgba(8,82,79,.92),rgba(10,111,106,.86));-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px);box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 8px 24px -12px rgba(0,0,0,.35)}
+header.top h1{font-family:var(--display);font-weight:600;font-size:21px;letter-spacing:.01em}
+.iconbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 12px;font-weight:600}
+/* Untere Navigation: schwebende Glasleiste */
+nav.tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px;border:var(--hair);border-radius:22px;
+  background:color-mix(in srgb,var(--card) 78%,transparent);-webkit-backdrop-filter:saturate(170%) blur(18px);backdrop-filter:saturate(170%) blur(18px);box-shadow:0 12px 32px -10px rgba(0,0,0,.35);max-width:620px;margin:0 auto}
+nav.tabs button{border-radius:16px;padding:7px 0 6px;font-weight:600;letter-spacing:.01em;transition:background .2s,color .2s}
+nav.tabs button.on{background:var(--sea-soft);color:var(--sea)}
+nav.tabs button span{font-size:21px;transition:transform .2s}
+nav.tabs button.on span{transform:translateY(-1px) scale(1.08)}
+/* Karten */
+.card{background:var(--card);border:var(--hair);border-radius:22px;box-shadow:var(--shadow);padding:16px 18px;margin:14px 0}
+.card h3{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.11em;color:var(--muted);margin-bottom:10px}
+.pd h3,.lock h3{text-transform:none;letter-spacing:0;color:var(--ink);font-family:var(--display);font-size:22px;font-weight:600}
+/* Tagesnavigation */
+.daynav{margin-top:16px}
+.daynav button{width:42px;height:42px;border-radius:999px;border:var(--hair);background:var(--card);box-shadow:var(--shadow);color:var(--sea);font-weight:700}
+.daynav button:disabled{opacity:.35;box-shadow:none}
+.daynav .t b{font-family:var(--display);font-weight:600;font-size:19px;letter-spacing:0;white-space:nowrap}
+.pill{font-weight:700;letter-spacing:.02em;padding:3px 11px}
+.pill.today{background:linear-gradient(135deg,var(--coral),#f29a5c);box-shadow:0 4px 12px -4px rgba(224,98,63,.6)}
+/* Hero */
+.hero{border-radius:26px;padding:20px;margin-top:14px;box-shadow:0 18px 40px -20px rgba(8,60,58,.55);background:linear-gradient(140deg,#0a5d59 0%,#0f8a82 55%,#2bb3a3 100%);position:relative;overflow:hidden}
+.hero:not(.foto)::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%);pointer-events:none}
+.hero.foto{min-height:250px;padding:20px}
+.hero.foto::before{border-radius:26px;background:linear-gradient(180deg,rgba(4,22,24,.38) 0%,rgba(0,0,0,.18) 38%,rgba(4,22,24,.85) 100%)}
+.hero .ort{font-family:var(--display);font-size:30px;font-weight:600;line-height:1.12;letter-spacing:.003em}
+.hero .row{gap:8px;margin-top:12px}
+.hero .row>div{flex:1;min-width:88px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:7px 9px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.hero .row div b{font-size:19px;text-transform:none;letter-spacing:0;margin-top:1px;font-variant-numeric:tabular-nums}
+.shipbtn{background:rgba(255,255,255,.95);color:#0a5d59;border-radius:999px;padding:8px 16px;text-shadow:none;box-shadow:0 6px 16px -8px rgba(0,0,0,.5)}
+.banner{border-radius:18px;background:linear-gradient(135deg,var(--coral),#f0a05e);box-shadow:0 10px 24px -14px rgba(224,98,63,.8);padding:12px 16px}
+/* Programm */
+.item{padding:12px 0;border-top:1px solid var(--line)}
+.item .z{color:var(--sea);font-size:15.5px}
+.item .ti{font-weight:650;letter-spacing:-.005em}
+.item.tap{border-radius:12px;transition:background .15s}
+.item.tap .ti::after{content:" ›";color:var(--gold)}
+.st{border-radius:999px;padding:1px 8px;letter-spacing:.02em}
+.st.offen{background:var(--coral)}
+.lbtn,.vbtn{border-radius:999px;padding:6px 12px;background:transparent;border:1px solid color-mix(in srgb,var(--sea) 35%,transparent)}
+.vbtn{border-color:color-mix(in srgb,var(--gold) 50%,transparent);background:var(--sand)}
+.addbtn{border-radius:999px}
+/* Fakten / Wetter */
+.fact{background:color-mix(in srgb,var(--bg) 70%,var(--card));border:var(--hair);border-radius:14px}
+.fact b{letter-spacing:.09em}
+.wxgrid .fact span{font-size:21px;font-weight:650}
+details.wx summary .s{font-weight:650}
+/* Segmente (Infos) */
+.seg button{border:var(--hair);background:var(--card);box-shadow:0 2px 8px -4px rgba(0,0,0,.15);font-weight:600}
+.seg button.on{background:linear-gradient(135deg,var(--sea),var(--sea-2));border-color:transparent;box-shadow:0 6px 16px -8px rgba(10,111,106,.8)}
+.call{border-radius:999px;padding:8px 14px}
+.list .row.cur{border-radius:14px}
+.empty{border:1.5px dashed var(--line);border-radius:16px;background:color-mix(in srgb,var(--bg) 50%,transparent)}
+/* Overlays */
+.overlay{background:rgba(6,16,18,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.overlay .box{border-radius:26px;padding:18px;border:var(--hair);box-shadow:0 30px 60px -20px rgba(0,0,0,.6);animation:pop .22s ease-out}
+.overlay .x{background:color-mix(in srgb,var(--ink) 85%,transparent)}
+.abl b{color:var(--sea)}
+.lock{background:radial-gradient(800px 400px at 80% 0%,rgba(255,255,255,.12),transparent 60%),linear-gradient(160deg,#0a6f6a,#0b3e4d)}
+.lock .box{border-radius:26px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+.lock button,.fbtns .ok{background:linear-gradient(135deg,var(--sea),var(--sea-2))}
+/* sanftes Einblenden */
+#main>*{animation:rise .35s ease-out both}
+#main>*:nth-child(2){animation-delay:.03s}#main>*:nth-child(3){animation-delay:.06s}#main>*:nth-child(4){animation-delay:.09s}#main>*:nth-child(5){animation-delay:.12s}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#main>*,.overlay .box{animation:none}}
 </style>
 </head>
 <body>
