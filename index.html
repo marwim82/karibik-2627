@@ -118,6 +118,29 @@ svg.map{width:100%;height:auto;background:var(--sea-soft);border-radius:14px}
 .err{color:var(--bad);font-size:14px;min-height:20px}
 .banner{background:var(--coral);color:#fff;border-radius:14px;padding:10px 14px;margin-top:12px;font-weight:600}
 .cake{background:none;border:0;font-size:28px;padding:0 4px}
+.item.tap{cursor:pointer}
+.item.tap .ti::after{content:" ›";color:var(--sea);font-weight:800}
+.item.tap:active{background:var(--sea-soft)}
+.card.flash{outline:3px solid var(--coral)}
+.card{scroll-margin-top:72px}
+header.top h1{white-space:nowrap}
+.backlink{display:inline-block;margin-top:8px;font-size:14px;font-weight:600}
+details.wx{padding:0}
+details.wx summary{list-style:none;padding:12px 16px;display:flex;align-items:center;gap:10px;cursor:pointer}
+details.wx summary::-webkit-details-marker{display:none}
+details.wx summary .s{flex:1;font-weight:600}
+details.wx summary .chev{color:var(--muted);transition:transform .2s}
+details.wx[open] summary .chev{transform:rotate(90deg)}
+details.wx .wb{padding:0 16px 14px}
+.wxgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wxgrid .fact b{letter-spacing:0;font-size:10px}
+.iconbtn{white-space:nowrap}
+.wxgrid .fact{text-align:center}
+.wxgrid .fact span{display:block;font-size:20px;font-weight:700}
+.wxwarn{background:var(--warn-soft);border-left:4px solid var(--warn);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:14px}
+.wxwarn.bad{background:var(--bad-soft);border-color:var(--bad)}
+.wxbadge{background:var(--warn);color:#000;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+.wxbadge.bad{background:var(--bad);color:#fff}
 </style>
 </head>
 <body>
@@ -219,6 +242,7 @@ function start(){
   state.idx = todayIdx().idx;
   render();
   maybeBirthday(false);
+  prefetchWeather();
   clearInterval(window._tick); window._tick = setInterval(() => { if (state.tab === "heute") renderCountdown(); }, 15000);
 }
 function setTab(t){ state.tab = t; window.scrollTo(0,0); render(); }
@@ -226,11 +250,13 @@ function render(){
   const tabs = [["heute","☀️","Heute"],["route","🗺️","Route"],["inseln","🏝️","Inseln"],["infos","📋","Infos"]];
   $("#app").innerHTML = `
   <header class="top"><div class="wrap"><h1>🌴 Karibik 26/27</h1><small>Stand ${esc(D.version)}</small>
+    ${showInstall() ? `<button class="iconbtn" id="inst">📲 App</button>` : ""}
     <button class="iconbtn" id="upd" title="Aktualisieren">⟳</button></div></header>
   <main class="wrap" id="main"></main>
   <nav class="tabs">${tabs.map(([k,i,l]) => `<button data-tab="${k}" class="${state.tab===k?"on":""}"><span>${i}</span>${l}</button>`).join("")}</nav>`;
   document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => setTab(b.dataset.tab));
   $("#upd").onclick = () => { location.reload(); };
+  const ib = $("#inst"); if (ib) ib.onclick = doInstall;
   ({ heute: renderHeute, route: renderRoute, inseln: renderInseln, infos: renderInfos })[state.tab]();
 }
 
@@ -239,7 +265,7 @@ function statusCls(s){ s = String(s||"").toLowerCase(); if (s.startsWith("offen"
 function progItem(p){
   const v = p.buchung_ref && D.extras.voucher[p.buchung_ref];
   const b = p.buchung_ref && D.reise.buchungen.find(x => x.id === p.buchung_ref);
-  return `<div class="item"><div class="z">${esc(p.zeit || "–")}${p.ende ? `<div class="muted small">bis ${esc(p.ende)}</div>` : ""}</div>
+  return `<div class="item${b ? " tap" : ""}"${b ? ` data-b="${esc(b.id)}"` : ""}><div class="z">${esc(p.zeit || "–")}${p.ende ? `<div class="muted small">bis ${esc(p.ende)}</div>` : ""}</div>
     <div class="b"><div class="ti">${esc(p.titel)} <span class="st ${statusCls(p.status)}">${esc(p.status)}</span></div>
     ${p.details ? `<div class="small muted">${esc(p.details)}</div>` : ""}
     ${b && b.nummer ? `<div class="small">Nr. <b>${esc(b.nummer)}</b>${b.zusatz ? " · " + esc(b.zusatz) : ""}</div>` : ""}
@@ -266,11 +292,13 @@ function renderHeute(){
       <button id="next" ${state.idx===T.length-1?"disabled":""}>›</button></div>
     <div class="hero"><div class="ort">${insel ? insel.flagge + " " : ""}${esc(tag.ort)} ${isBday ? `<button class="cake" id="cake">🎂</button>` : ""}</div>
       ${lz ? `<div class="row"><div>Ankunft<b>${esc(lz.an || "?")}</b></div><div>Abfahrt<b>${esc(lz.ab || "?")}</b></div>
-        <div>Alle an Bord<b>${aa ? esc(aa.label) + (aa.est ? '<span class="unv">geschätzt</span>' : "") : "?"}</b></div></div>
+        <div>Alle an Bord<b>${aa ? esc(aa.label) + (aa.est ? '<span class="unv">geschätzt</span>' : "") : parseHM(lz.ab) ? "?" : "–"}</b></div></div>
+        ${lz.verifiziert !== false && (lz.liegeplatz || lz.hinweis) ? `<div class="small" style="margin-top:6px;opacity:.9">⚓ ${esc([lz.liegeplatz, lz.hinweis].filter(Boolean).join(" · "))}</div>` : ""}
         ${lz.verifiziert === false ? `<div class="small" style="margin-top:6px;opacity:.9">⚠️ Zeiten unbestätigt – in Meine-Reise-App prüfen${lz.hinweis ? " · " + esc(lz.hinweis) : ""}</div>` : ""}`
         : `<div class="small" style="margin-top:4px;opacity:.9">${esc({anreise:"Anreisetag",land:"Landtag",seetag:"Seetag – den ganzen Tag an Bord 🌊",ausschiffung:"Ausschiffung",abreise:"Heimreise",einschiffung:"Einschiffung"}[tag.typ] || "")}</div>`}
     </div>
     <div id="cd"></div>
+    <details class="card wx" id="wx" ${LS.get("wx-open") ? "open" : ""}></details>
     <div class="card"><h3>📅 Programm</h3>
       ${tag.programm.length ? tag.programm.map(progItem).join("") :
         `<div class="empty">Noch nichts geplant${insel ? " – Ideen siehe unten" : ""}</div>`}
@@ -283,9 +311,11 @@ function renderHeute(){
   $("#next").onclick = () => { state.idx++; renderHeute(); window.scrollTo(0,0); };
   const tt = $("#toToday"); if (tt) tt.onclick = e => { e.preventDefault(); state.idx = todayIdx().idx; renderHeute(); };
   const ck = $("#cake"); if (ck) ck.onclick = () => maybeBirthday(true);
-  document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => showVoucher(b.dataset.v));
+  document.querySelectorAll("[data-v]").forEach(b => b.onclick = e => { e.stopPropagation(); showVoucher(b.dataset.v); });
+  document.querySelectorAll("[data-b]").forEach(el => el.onclick = () => openBooking(el.dataset.b));
   bindSwipe($("#main"));
   renderCountdown();
+  renderWeather(tag);
 }
 function inselCard(i, emph){
   return `<div class="card"><h3>${i.flagge} ${esc(i.name)}</h3>
@@ -300,13 +330,14 @@ function inselCard(i, emph){
     <h3 style="margin-top:12px">${emph ? "✨ Ideen für heute" : "⭐ Top-Aktivitäten"}</h3>
     <ul class="clean">${i.top.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
     <h3 style="margin-top:12px">📜 Kurz erklärt</h3><div class="small">${esc(i.geschichte)}</div>
-    <div class="mia">🐢 <b>Wusstest du, Mia?</b> ${esc(i.mia)}</div></div>`;
+    <div class="mia">🐢 <b>Wusstest du?</b> ${esc(i.mia)}</div></div>`;
 }
 function renderCountdown(){
   const box = $("#cd"); if (!box) return;
   const tag = tage()[state.idx];
   if (tag.datum !== localISO() || !tag.liegezeit) { box.innerHTML = ""; return; }
   const aa = allAboard(tag);
+  if (!aa && !parseHM(tag.liegezeit.ab)) { box.innerHTML = ""; return; }
   if (!aa) { box.innerHTML = `<div class="countdown green"><div class="lbl">⏱️ „Alle an Bord“-Zeit unbekannt – im Tagesprogramm nachsehen und Claude schicken.</div></div>`; return; }
   const ms = aa.at - Date.now();
   if (ms > 3*3600e3) { box.innerHTML = ""; return; }
@@ -415,14 +446,16 @@ function renderInfos(){
     notfall: () => X.notfall.map(n => `<div class="card"><h3>${esc(n.titel)}</h3><div class="small">${esc(n.info)}</div>
       ${n.telefon ? `<a class="call ${n.whatsapp?"wa":""}" href="${n.whatsapp ? wa(n.telefon) : tel(n.telefon)}">${n.whatsapp ? "💬 WhatsApp" : "📞"} ${esc(n.telefon)}</a>` : ""}</div>`).join("")
       + `<div class="card"><h3>Notrufnummern je Insel</h3>${Object.values(X.inseln).map(i => `<div class="kv"><span>${i.flagge} ${esc(i.name)}</span><span>${esc(i.notruf)}</span></div>`).join("")}</div>`,
-    buchungen: () => R.buchungen.map(b => `<div class="card"><h3>${esc(b.anbieter)}</h3>
+    buchungen: () => R.buchungen.map(b => `<div class="card" id="bk-${esc(b.id)}"><h3>${esc(b.anbieter)}</h3>
       <div class="kv"><span>Nummer</span><span>${esc(b.nummer || "–")}</span></div>
       ${b.zusatz ? `<div class="kv"><span>Zusatz</span><span>${esc(b.zusatz)}</span></div>` : ""}
       ${b.preis != null ? `<div class="kv"><span>Preis</span><span>${esc(b.preis)} ${esc(b.waehrung||"")}</span></div>` : ""}
       <div class="kv"><span>Status</span><span>${esc(b.status)}</span></div>
       ${b.storno ? `<div class="kv"><span>Storno</span><span>${esc(b.storno)}</span></div>` : ""}
       <div class="small muted" style="margin-top:6px">${esc(b.details||"")}</div>
-      ${X.voucher[b.id] ? `<button class="vbtn" data-v="${b.id}">🎫 Voucher / QR zeigen</button>` : ""}</div>`).join("")
+      ${X.voucher[b.id] ? `<button class="vbtn" data-v="${b.id}">🎫 Voucher / QR zeigen</button>` : ""}
+      ${(() => { const used = R.tage.flatMap(t => t.programm.filter(p => p.buchung_ref === b.id).map(p => fmtDate(t.datum) + (p.zeit ? " " + p.zeit : ""))); return used.length ? `<div class="small" style="margin-top:6px">📅 ${esc(used.join(" · "))}</div>` : ""; })()}
+      ${state.from === b.id ? `<a href="#" class="backlink" data-back>‹ zurück zum Tag</a>` : ""}</div>`).join("")
       + `<div class="card"><h3>Transfer-Hinweise DAT</h3><ul class="clean">${R.transfer_hinweise.map(h => `<li>${esc(h)}</li>`).join("")}</ul></div>`,
     kontakte: () => R.kontakte.map(k => `<div class="card"><h3>${esc(k.name)}</h3><div class="small muted">${esc([k.firma,k.rolle].filter(Boolean).join(" · "))}</div>
       ${k.adresse ? `<div class="small">${esc(k.adresse)}</div>` : ""}
@@ -450,7 +483,144 @@ function renderInfos(){
   $("#main").innerHTML = `<div class="seg">${segs.map(([k,l]) => `<button data-s="${k}" class="${k===state.infoSeg?"on":""}">${l}</button>`).join("")}</div>${body[state.infoSeg]()}`;
   document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { state.infoSeg = b.dataset.s; renderInfos(); });
   document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => showVoucher(b.dataset.v));
+  document.querySelectorAll("[data-back]").forEach(a => a.onclick = e => { e.preventDefault(); state.from = null; setTab("heute"); });
   document.querySelectorAll("[data-pk]").forEach(c => c.onchange = () => c.checked ? LS.set(c.dataset.pk,"1") : LS.del(c.dataset.pk));
+}
+
+/* ---------- Buchung aus dem Programm öffnen ---------- */
+function openBooking(id){
+  state.infoSeg = "buchungen"; state.from = id; setTab("infos");
+  const el = document.getElementById("bk-" + id);
+  if (el){ el.scrollIntoView({ block: "start" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1800); }
+}
+
+/* ---------- Wetter ---------- */
+// Position je Tag (Hafen bzw. ungefähre Schiffsposition auf See) + Klimamittel Dez/Jan als Rückfall.
+const CARIB = { tz: "America/Santo_Domingo", norm: { max: 29, min: 23, sea: 27 } };
+const FRA = { lat: 50.05, lon: 8.57, tz: "Europe/Berlin", name: "Frankfurt", norm: { max: 5, min: 0, sea: null } };
+const WX = {
+  "2026-12-21": FRA,
+  "2026-12-22": { lat: 18.58, lon: -68.37, name: "Punta Cana", ...CARIB, norm: { max: 29, min: 21, sea: 27 } },
+  "2026-12-23": { lat: 18.58, lon: -68.37, name: "Punta Cana", ...CARIB, norm: { max: 29, min: 21, sea: 27 } },
+  "2026-12-24": { lat: 18.58, lon: -68.37, name: "Punta Cana", ...CARIB, norm: { max: 29, min: 21, sea: 27 } },
+  "2026-12-25": { lat: 18.42, lon: -68.95, name: "La Romana", ...CARIB, norm: { max: 29, min: 21, sea: 27 } },
+  "2026-12-26": { lat: 15.8, lon: -64.5, name: "auf See", ...CARIB, norm: { max: 28, min: 25, sea: 27 } },
+  "2026-12-27": { lat: 14.01, lon: -60.99, name: "Castries", ...CARIB },
+  "2026-12-28": { lat: 13.10, lon: -59.63, name: "Bridgetown", ...CARIB },
+  "2026-12-29": { lat: 13.10, lon: -59.63, name: "Bridgetown", ...CARIB },
+  "2026-12-30": { lat: 14.60, lon: -61.07, name: "Fort-de-France", ...CARIB },
+  "2026-12-31": { lat: 13.15, lon: -61.23, name: "Kingstown", ...CARIB },
+  "2027-01-01": { lat: 12.05, lon: -61.75, name: "St. George's", ...CARIB },
+  "2027-01-02": { lat: 16.24, lon: -61.53, name: "Pointe-à-Pitre", ...CARIB },
+  "2027-01-03": { lat: 15.30, lon: -61.39, name: "Roseau", ...CARIB },
+  "2027-01-04": { lat: 18.02, lon: -63.05, name: "Philipsburg", ...CARIB, norm: { max: 28, min: 24, sea: 26 } },
+  "2027-01-05": { lat: 18.02, lon: -63.05, name: "Philipsburg", ...CARIB, norm: { max: 28, min: 24, sea: 26 } },
+  "2027-01-06": { lat: 17.30, lon: -62.72, name: "Basseterre", ...CARIB, norm: { max: 28, min: 23, sea: 26 } },
+  "2027-01-07": { lat: 17.9, lon: -66.0, name: "auf See", ...CARIB, norm: { max: 28, min: 24, sea: 26 } },
+  "2027-01-08": { lat: 18.5, lon: -68.6, name: "La Romana / Punta Cana", ...CARIB, norm: { max: 29, min: 21, sea: 27 } },
+  "2027-01-09": FRA
+};
+// Sonnenauf-/-untergang offline (Sunrise equation, ±2 Min.)
+function sunTimes(iso, lat, lon){
+  const r = Math.PI / 180, [y, m, d] = iso.split("-").map(Number);
+  const J = Date.UTC(y, m - 1, d, 12) / 864e5 + 2440587.5;
+  const n = Math.ceil(J - 2451545 + 0.0008), Js = n - lon / 360;
+  const M = (357.5291 + 0.98560028 * Js) % 360, C = 1.9148 * Math.sin(M * r) + 0.02 * Math.sin(2 * M * r) + 0.0003 * Math.sin(3 * M * r);
+  const L = (M + C + 282.9372) % 360, Jt = 2451545 + Js + 0.0053 * Math.sin(M * r) - 0.0069 * Math.sin(2 * L * r);
+  const dec = Math.asin(Math.sin(L * r) * Math.sin(23.4397 * r));
+  const w = Math.acos((Math.sin(-0.833 * r) - Math.sin(lat * r) * Math.sin(dec)) / (Math.cos(lat * r) * Math.cos(dec))) / r;
+  const toD = j => new Date((j - 2440587.5) * 864e5);
+  return { rise: toD(Jt - w / 360), set: toD(Jt + w / 360) };
+}
+const hmIn = (d, tz) => d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: tz });
+const WCODE = c => c == null ? ["", ""] : c === 0 ? ["☀️", "sonnig"] : c <= 2 ? ["🌤️", "heiter"] : c === 3 ? ["☁️", "bewölkt"] : c <= 48 ? ["🌫️", "neblig"]
+  : c <= 57 ? ["🌦️", "Nieselregen"] : c <= 67 ? ["🌧️", "Regen"] : c <= 77 ? ["🌨️", "Schnee"] : c <= 82 ? ["🌦️", "Regenschauer"] : c <= 86 ? ["🌨️", "Schneeschauer"] : ["⛈️", "Gewitter"];
+function wxDaysAhead(iso){ return Math.round((new Date(iso + "T12:00:00Z") - new Date(localISO() + "T12:00:00Z")) / 864e5); }
+async function fetchWeather(iso){
+  const p = WX[iso]; if (!p || !navigator.onLine) return null;
+  const ahead = wxDaysAhead(iso); if (ahead > 15 || ahead < -1) return null;
+  const old = JSON.parse(LS.get("wx-" + iso) || "null");
+  if (old && Date.now() - old.t < 3 * 3600e3) return old;
+  const q = `latitude=${p.lat}&longitude=${p.lon}&timezone=auto&start_date=${iso}&end_date=${iso}`;
+  try {
+    const [f, m] = await Promise.all([
+      fetch(`https://api.open-meteo.com/v1/forecast?${q}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,weather_code,wind_speed_10m_max,uv_index_max`).then(r => r.ok ? r.json() : null),
+      fetch(`https://marine-api.open-meteo.com/v1/marine?${q}&hourly=sea_surface_temperature&daily=wave_height_max`).then(r => r.ok ? r.json() : null).catch(() => null)
+    ]);
+    if (!f || !f.daily) return old;
+    const dd = f.daily, sst = (m?.hourly?.sea_surface_temperature || []).filter(v => v != null);
+    const w = { t: Date.now(), max: dd.temperature_2m_max[0], min: dd.temperature_2m_min[0], pp: dd.precipitation_probability_max?.[0], ps: dd.precipitation_sum?.[0],
+      code: dd.weather_code[0], wind: dd.wind_speed_10m_max?.[0], uv: dd.uv_index_max?.[0],
+      sea: sst.length ? sst.reduce((a, b) => a + b, 0) / sst.length : null, wave: m?.daily?.wave_height_max?.[0] ?? null };
+    LS.set("wx-" + iso, JSON.stringify(w)); return w;
+  } catch (e) { return old; }
+}
+function wxWarnings(w){
+  if (!w) return [];
+  const out = [];
+  if (w.code >= 95) out.push(["bad", `⛈️ Gewitter möglich – bei Ausflügen/Booten auf Ansagen achten, nicht ins Wasser bei Blitz.`]);
+  else if ((w.code >= 61 && w.code <= 67) || (w.code >= 80 && w.code <= 82) || (w.pp ?? 0) >= 60)
+    out.push(["", `🌧️ Regen wahrscheinlich (${w.pp ?? "?"} %, ${w.ps ?? "?"} mm) – Regenjacke/Schirm mitnehmen.`]);
+  if ((w.wind ?? 0) >= 40) out.push([(w.wind >= 60 ? "bad" : ""), `💨 Starker Wind bis ${Math.round(w.wind)} km/h – Boots-/Katamarantouren können wackelig werden oder ausfallen.`]);
+  if ((w.wave ?? 0) >= 2.5) out.push(["", `🌊 Hoher Seegang (bis ${w.wave.toFixed(1).replace(".", ",")} m) – Seekrankheitsmittel bereithalten, Schnorcheln evtl. trüb.`]);
+  return out;
+}
+async function renderWeather(tag, fresh){
+  const box = $("#wx"); if (!box) return;
+  const p = WX[tag.datum]; if (!p) { box.remove(); return; }
+  const st = sunTimes(tag.datum, p.lat, p.lon);
+  let w = JSON.parse(LS.get("wx-" + tag.datum) || "null");
+  const ahead = wxDaysAhead(tag.datum);
+  if (w && ahead > 15) w = null;
+  const live = !!w, max = live ? w.max : p.norm.max, min = live ? w.min : p.norm.min, sea = live && w.sea != null ? w.sea : p.norm.sea;
+  const [ico, txt] = live ? WCODE(w.code) : ["🌤️", "typisch für die Jahreszeit"];
+  const warns = wxWarnings(live ? w : null);
+  const worst = warns.some(x => x[0] === "bad") ? "bad" : "";
+  const r1 = v => v == null ? "–" : Math.round(v) + "°";
+  const age = live ? Math.round((Date.now() - w.t) / 60e3) : null;
+  box.innerHTML = `<summary><span>${ico}</span><span class="s">Wetter ${esc(p.name)} · ${r1(max)} / ${r1(min)}</span>
+      ${warns.length ? `<span class="wxbadge ${worst}">⚠️ ${warns.length}</span>` : ""}<span class="small muted">🌅 ${hmIn(st.rise, p.tz)}</span><span class="chev">›</span></summary>
+    <div class="wb">
+      <div class="wxgrid">
+        <div class="fact"><b>Tag</b><span>${r1(max)}</span></div>
+        <div class="fact"><b>Nacht</b><span>${r1(min)}</span></div>
+        <div class="fact"><b>Wasser</b><span>${r1(sea)}</span></div>
+        <div class="fact"><b>🌅 Aufgang</b><span>${hmIn(st.rise, p.tz)}</span></div>
+        <div class="fact"><b>🌇 Untergang</b><span>${hmIn(st.set, p.tz)}</span></div>
+        <div class="fact"><b>Regen</b><span>${live && w.pp != null ? w.pp + " %" : "–"}</span></div>
+      </div>
+      <div class="small" style="margin-top:8px">${ico} ${esc(txt)}${live && w.wind != null ? ` · Wind bis ${Math.round(w.wind)} km/h` : ""}${live && w.wave != null ? ` · Wellen bis ${w.wave.toFixed(1).replace(".", ",")} m` : ""}${live && w.uv != null ? ` · UV ${Math.round(w.uv)}${w.uv >= 8 ? " – Sonnencreme 50!" : ""}` : ""}</div>
+      ${warns.map(([c, t]) => `<div class="wxwarn ${c}">${esc(t)}</div>`).join("")}
+      ${!warns.length && live ? `<div class="small muted" style="margin-top:6px">✅ Keine Wetterwarnung.</div>` : ""}
+      <div class="small muted" style="margin-top:8px">${live ? `Vorhersage Open-Meteo, Stand vor ${age < 60 ? age + " Min." : Math.round(age / 60) + " Std."}${navigator.onLine ? "" : " (offline gespeichert)"}`
+        : ahead > 15 ? `Klimamittel Dez./Jan. – echte Vorhersage gibt es ab ${esc(fmtDate(addDays(tag.datum, -15)))} (mit Internet öffnen).`
+        : `Klimamittel Dez./Jan. – für die Vorhersage einmal mit Internet öffnen.`} Zeiten in Ortszeit.</div>
+    </div>`;
+  box.ontoggle = () => box.open ? LS.set("wx-open", "1") : LS.del("wx-open");
+  if (!fresh && ahead <= 15 && ahead >= -1 && navigator.onLine && (!w || Date.now() - w.t > 3 * 3600e3)){
+    const nw = await fetchWeather(tag.datum);
+    if (nw && tage()[state.idx].datum === tag.datum && state.tab === "heute") renderWeather(tag, true);
+  }
+}
+function addDays(iso, n){ const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function prefetchWeather(){ const t = localISO(); [0, 1, 2, 3].forEach(i => fetchWeather(addDays(t, i))); }
+window.addEventListener("online", () => { if (D) prefetchWeather(); });
+
+/* ---------- Installieren (Startbildschirm) ---------- */
+let installEvt = null;
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function showInstall(){ return !isStandalone() && !LS.get("inst-hide") && (installEvt || isIOS() || /android/i.test(navigator.userAgent)); }
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if (D) render(); });
+window.addEventListener("appinstalled", () => { installEvt = null; LS.set("inst-hide", "1"); if (D) render(); });
+async function doInstall(){
+  if (installEvt){ installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r.outcome === "accepted") LS.set("inst-hide", "1"); render(); return; }
+  const ios = isIOS();
+  const o = overlay(`<h3>📲 App auf den Startbildschirm</h3>
+    ${ios ? `<ol class="small"><li>Diese Seite in <b>Safari</b> öffnen (nicht in Chrome/WhatsApp).</li><li>Unten auf <b>Teilen</b> tippen (Quadrat mit Pfeil ⬆️).</li><li><b>„Zum Home-Bildschirm“</b> wählen → <b>Hinzufügen</b>.</li><li>Ab jetzt über das 🌴-Symbol öffnen – funktioniert dann auch offline.</li></ol>`
+          : `<ol class="small"><li>In <b>Chrome</b> oben rechts auf <b>⋮</b> tippen.</li><li><b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b> wählen.</li><li>Bestätigen – das 🌴-Symbol erscheint bei deinen Apps.</li></ol>`}
+    <button class="vbtn" id="insthide">Schon erledigt – Knopf ausblenden</button>`);
+  $("#insthide", o).onclick = () => { LS.set("inst-hide", "1"); o.remove(); render(); };
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
