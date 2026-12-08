@@ -144,6 +144,15 @@ details.wx .wb{padding:0 16px 14px}
 .alert{background:var(--bad);color:#fff;border-radius:14px;padding:12px 14px;margin-top:12px}
 .alert b{display:block;margin-bottom:2px}
 .alert button{margin-top:8px;background:#fff;color:var(--bad);border:0;border-radius:10px;padding:6px 12px;font-weight:700}
+.addbtn{margin-top:10px;background:none;border:1px dashed var(--sea);color:var(--sea);border-radius:10px;padding:7px 12px;font-size:14px;font-weight:600}
+.note{padding:8px 0;border-top:1px solid var(--line);cursor:default}
+.note:first-of-type{border-top:0}
+.fl{display:block;font-size:13px;color:var(--muted);margin:10px 0 0}
+.fl input,.fl textarea,.fl select,#imp{display:block;width:100%;margin-top:4px;font:16px/1.3 inherit;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.fbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.fbtns button{border:0;border-radius:10px;padding:9px 16px;font-size:15px;font-weight:700}
+.fbtns .ok{background:var(--sea);color:#fff}
+.fbtns .del{background:var(--bad-soft);color:var(--bad);margin-right:auto}
 .lbtn{margin:6px 6px 0 0;display:inline-block;background:var(--sea-soft);color:var(--sea);border-radius:10px;padding:6px 10px;font-size:13px;text-decoration:none;font-weight:600}
 </style>
 </head>
@@ -159,7 +168,7 @@ const LS = {
   del(k){ try { localStorage.removeItem(k); } catch(e){} }
 };
 const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const b64e = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+const b64e = u => { const a = new Uint8Array(u); let s = ""; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); };
 
 let D = null;          // entschlüsseltes Bundle
 let state = { tab: "heute", idx: 0, infoSeg: "notfall", inselSeg: null };
@@ -172,7 +181,7 @@ async function loadEnc(){
 }
 async function deriveKey(pw, salt){
   const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({ name:"PBKDF2", salt, iterations:250000, hash:"SHA-256" }, base, { name:"AES-GCM", length:256 }, true, ["decrypt"]);
+  return crypto.subtle.deriveKey({ name:"PBKDF2", salt, iterations:250000, hash:"SHA-256" }, base, { name:"AES-GCM", length:256 }, true, ["decrypt","encrypt"]);
 }
 async function decrypt(enc, key){
   const pt = await crypto.subtle.decrypt({ name:"AES-GCM", iv: b64d(enc.iv) }, key, b64d(enc.ct));
@@ -184,8 +193,8 @@ async function boot(){
   const saved = LS.get("k"), savedSalt = LS.get("salt");
   if (saved && savedSalt === enc.salt){
     try {
-      const key = await crypto.subtle.importKey("raw", b64d(saved), "AES-GCM", false, ["decrypt"]);
-      D = await decrypt(enc, key); return start();
+      const key = await crypto.subtle.importKey("raw", b64d(saved), "AES-GCM", false, ["decrypt","encrypt"]);
+      D = await decrypt(enc, key); KEY = key; return start();
     } catch(e){ LS.del("k"); }
   }
   showLock("", enc);
@@ -203,7 +212,7 @@ function showLock(msg, enc){
     ev.preventDefault(); $("#er").textContent = "Prüfe …";
     try {
       const key = await deriveKey($("#pw").value, b64d(enc.salt));
-      D = await decrypt(enc, key);
+      D = await decrypt(enc, key); KEY = key;
       LS.set("k", b64e(await crypto.subtle.exportKey("raw", key))); LS.set("salt", enc.salt);
       start();
     } catch(e){ $("#er").textContent = "Falsches Passwort."; }
@@ -232,7 +241,7 @@ function todayIdx(){
   return { idx: i < 0 ? 0 : i };
 }
 function allAboard(tag){
-  const fix = D.extras.alle_an_bord?.[tag.datum];
+  const fix = aabOverride(tag.datum) || D.extras.alle_an_bord?.[tag.datum];
   const lz = tag.liegezeit;
   let hm = parseHM(fix), est = false;
   if (!hm && lz && lz.ab){ const ab = parseHM(lz.ab); if (ab){ let m = ab[0]*60+ab[1]-30; hm = [Math.floor(m/60), m%60]; est = true; } }
@@ -247,6 +256,7 @@ function start(){
   render();
   maybeBirthday(false);
   prefetchWeather();
+  syncNow();
   clearInterval(window._tick); window._tick = setInterval(() => { if (state.tab === "heute") renderCountdown(); }, 15000);
 }
 function setTab(t){ state.tab = t; window.scrollTo(0,0); render(); }
@@ -269,19 +279,20 @@ function statusCls(s){ s = String(s||"").toLowerCase(); if (s.startsWith("offen"
 function progItem(p){
   const v = p.buchung_ref && D.extras.voucher[p.buchung_ref];
   const b = p.buchung_ref && D.reise.buchungen.find(x => x.id === p.buchung_ref);
-  return `<div class="item${b ? " tap" : ""}"${b ? ` data-b="${esc(b.id)}"` : ""}><div class="z">${esc(p.zeit || "–")}${p.ende ? `<div class="muted small">bis ${esc(p.ende)}</div>` : ""}</div>
-    <div class="b"><div class="ti">${esc(p.titel)} <span class="st ${statusCls(p.status)}">${esc(p.status)}</span></div>
+  const ed = p._u && canEdit();
+  return `<div class="item${b || ed ? " tap" : ""}"${b ? ` data-b="${esc(b.id)}"` : ""}${ed ? ` data-u="${esc(p.id)}"` : ""}><div class="z">${esc(p.zeit || "–")}${p.ende ? `<div class="muted small">bis ${esc(p.ende)}</div>` : ""}</div>
+    <div class="b"><div class="ti">${esc(p.titel)} <span class="st ${statusCls(p.status)}">${esc(p.status)}</span>${p._u ? ` <span class="small muted">✏️ ${esc(p.by || "Handy")}</span>` : ""}</div>
     ${p.details ? `<div class="small muted">${esc(p.details)}</div>` : ""}
     ${b && b.nummer ? `<div class="small">Nr. <b>${esc(b.nummer)}</b>${b.zusatz ? " · " + esc(b.zusatz) : ""}</div>` : ""}
     ${v ? `<button class="vbtn" data-v="${esc(p.buchung_ref)}">🎫 Voucher / QR zeigen</button>` : ""}
-    ${liveLink(p)}</div></div>`;
+    ${liveLink(p)}${p.buchung_ref === "condor" ? appLink("condor") : p.buchung_ref === "db" ? appLink("db") : ""}</div></div>`;
 }
 function renderHeute(){
   const T = tage(), tag = T[state.idx], ti = todayIdx();
   const isToday = tag.datum === localISO();
   const inselKey = D.extras.tag_insel[tag.datum], insel = inselKey && D.extras.inseln[inselKey];
   const lz = tag.liegezeit, aa = allAboard(tag);
-  const bord = D.extras.bordprogramm[tag.datum] || [];
+  const bord = D.extras.bordprogramm[tag.datum] || [], bordU = entries("bord", tag.datum), prog = dayProgram(tag), notes = entries("notiz", tag.datum).sort((a, b) => a.ts - b.ts);
   const extraH = D.extras.tag_hinweise_extra?.[tag.datum] || [];
   const hinweise = [...(tag.hinweise||[]), ...extraH];
   const onShip = tag.datum >= D.reise.schiff.von && tag.datum <= D.reise.schiff.bis;
@@ -298,7 +309,7 @@ function renderHeute(){
       <button id="next" ${state.idx===T.length-1?"disabled":""}>›</button></div>
     <div class="hero"><div class="ort">${insel ? insel.flagge + " " : ""}${esc(tag.ort)} ${isBday ? `<button class="cake" id="cake">🎂</button>` : ""}</div>
       ${lz ? `<div class="row"><div>Ankunft<b>${esc(lz.an || "?")}</b></div><div>Abfahrt<b>${esc(lz.ab || "?")}</b></div>
-        <div>Alle an Bord<b>${aa ? esc(aa.label) + (aa.est ? '<span class="unv">geschätzt</span>' : "") : parseHM(lz.ab) ? "?" : "–"}</b></div></div>
+        <div ${canEdit() ? `id="aabedit" style="cursor:pointer"` : ""}>Alle an Bord${canEdit() ? " ✏️" : ""}<b>${aa ? esc(aa.label) + (aa.est ? '<span class="unv">geschätzt</span>' : "") : parseHM(lz.ab) ? "?" : "–"}</b></div></div>
         ${lz.verifiziert !== false && (lz.liegeplatz || lz.hinweis) ? `<div class="small" style="margin-top:6px;opacity:.9">⚓ ${esc([lz.liegeplatz, lz.hinweis].filter(Boolean).join(" · "))}</div>` : ""}
         ${lz.verifiziert === false ? `<div class="small" style="margin-top:6px;opacity:.9">⚠️ Zeiten unbestätigt – in Meine-Reise-App prüfen${lz.hinweis ? " · " + esc(lz.hinweis) : ""}</div>` : ""}`
         : `<div class="small" style="margin-top:4px;opacity:.9">${esc({anreise:"Anreisetag",land:"Landtag",seetag:"Seetag – den ganzen Tag an Bord 🌊",ausschiffung:"Ausschiffung",abreise:"Heimreise",einschiffung:"Einschiffung"}[tag.typ] || "")}</div>`}
@@ -306,12 +317,16 @@ function renderHeute(){
     <div id="cd"></div>
     <details class="card wx" id="wx" ${LS.get("wx-open") ? "open" : ""}></details>
     <div class="card"><h3>📅 Programm</h3>
-      ${tag.programm.length ? tag.programm.map(progItem).join("") :
+      ${prog.length ? prog.map(progItem).join("") :
         `<div class="empty">Noch nichts geplant${insel ? " – Ideen siehe unten" : ""}</div>`}
+      ${canEdit() ? `<button class="addbtn" id="addprog">＋ Eintrag</button>` : ""}
     </div>
     ${hinweise.length ? `<div class="card"><h3>💡 Hinweise</h3><ul class="clean">${hinweise.map(h => `<li>${esc(h)}</li>`).join("")}</ul></div>` : ""}
-    ${onShip ? `<div class="card"><h3>🚢 An Bord heute</h3>${bord.length ? `<ul class="clean">${bord.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : `<div class="muted small">Noch kein Tagesprogramm eingetragen – Foto vom Bordprogramm an Claude schicken.</div>`}</div>` : ""}
-    ${insel ? inselCard(insel, !tag.programm.length) : ""}
+    ${onShip ? `<div class="card"><h3>🚢 An Bord heute</h3>${bord.length || bordU.length ? `<ul class="clean">${bord.map(h => `<li>${esc(h)}</li>`).join("")}${bordU.map(x => `<li ${canEdit() ? `data-bord="${esc(x.id)}" style="cursor:pointer"` : ""}>${esc(x.text)}</li>`).join("")}</ul>` : `<div class="muted small">Noch kein Bordprogramm eingetragen${canEdit() ? " – Screenshot über Infos → Sync mit Claude einlesen oder unten ergänzen" : ""}.</div>`}
+      ${canEdit() ? `<button class="addbtn" id="addbord">＋ Bordprogramm</button>` : ""}</div>` : ""}
+    <div class="card"><h3>📝 Notizen</h3>${notes.length ? notes.map(n => `<div class="note" ${canEdit() ? `data-note="${esc(n.id)}"` : ""}><div style="white-space:pre-wrap">${esc(n.text)}</div><div class="small muted">${esc(n.by || "")}</div></div>`).join("") : `<div class="muted small">Keine Notizen für diesen Tag.</div>`}
+      ${canEdit() ? `<button class="addbtn" id="addnote">＋ Notiz</button>` : ""}</div>
+    ${insel ? inselCard(insel, !prog.length) : ""}
   `;
   $("#prev").onclick = () => { state.idx--; renderHeute(); window.scrollTo(0,0); };
   $("#next").onclick = () => { state.idx++; renderHeute(); window.scrollTo(0,0); };
@@ -319,6 +334,13 @@ function renderHeute(){
   const ck = $("#cake"); if (ck) ck.onclick = () => maybeBirthday(true);
   document.querySelectorAll("[data-v]").forEach(b => b.onclick = e => { e.stopPropagation(); showVoucher(b.dataset.v); });
   document.querySelectorAll("[data-b]").forEach(el => el.onclick = () => openBooking(el.dataset.b));
+  document.querySelectorAll("[data-u]").forEach(el => el.onclick = () => editProg(tag.datum, U.e[el.dataset.u]));
+  document.querySelectorAll("[data-bord]").forEach(el => el.onclick = () => editBord(tag.datum, U.e[el.dataset.bord]));
+  document.querySelectorAll("[data-note]").forEach(el => el.onclick = () => editNote(tag.datum, U.e[el.dataset.note]));
+  const ap = $("#addprog"); if (ap) ap.onclick = () => editProg(tag.datum);
+  const ab = $("#addbord"); if (ab) ab.onclick = () => editBord(tag.datum);
+  const an = $("#addnote"); if (an) an.onclick = () => editNote(tag.datum);
+  const ae = $("#aabedit"); if (ae) ae.onclick = () => editAab(tag.datum);
   document.querySelectorAll("[data-seen]").forEach(el => el.onclick = e => { e.stopPropagation(); LS.set("seen-" + el.dataset.seen, "1"); renderHeute(); });
   document.querySelectorAll("a.lbtn").forEach(a => a.onclick = e => e.stopPropagation());
   bindSwipe($("#main"));
@@ -448,7 +470,7 @@ function renderInseln(){
 function tel(n){ return "tel:" + String(n).split("/")[0].replace(/[^\d+]/g, ""); }
 function wa(n){ return "https://wa.me/" + String(n).replace(/[^\d]/g, ""); }
 function renderInfos(){
-  const segs = [["notfall","🆘 Notfall"],["buchungen","🎫 Buchungen"],["kontakte","📞 Kontakte"],["versicherung","🛡️ Versicherung"],["todo","✅ Offen"],["pack","🎒 Packliste"],["geld","💵 Geld"],["schiff","🚢 Schiff"]];
+  const segs = [["notfall","🆘 Notfall"],["buchungen","🎫 Buchungen"],["kontakte","📞 Kontakte"],["versicherung","🛡️ Versicherung"],["todo","✅ Offen"],["pack","🎒 Packliste"],["geld","💵 Geld"],["schiff","🚢 Schiff"],["notizen","📝 Notizen"],["sync","🔄 Sync"]];
   const R = D.reise, X = D.extras;
   const body = {
     notfall: () => X.notfall.map(n => `<div class="card"><h3>${esc(n.titel)}</h3><div class="small">${esc(n.info)}</div>
@@ -481,6 +503,8 @@ function renderInfos(){
     pack: () => X.packliste.map(g => `<div class="card"><h3>${esc(g.gruppe)}</h3>${g.items.map((it,j) => { const k = "pk-" + g.gruppe + j;
       return `<label class="todo" style="align-items:center"><input type="checkbox" data-pk="${esc(k)}" ${LS.get(k) ? "checked" : ""}> <span>${esc(it)}</span></label>`; }).join("")}</div>`).join("")
       + `<div class="card small">${esc(X.gepaeck_regeln)}</div>`,
+    notizen: notesSeg,
+    sync: syncSeg,
     geld: () => `<div class="card"><ul class="clean">${X.geld.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>`,
     schiff: () => { const s = R.schiff; return `<div class="card"><h3>${esc(s.name)}</h3>
       ${[["Route",s.route],["Zeitraum",fmtDate(s.von)+" – "+fmtDate(s.bis)],["Kabine",s.kabine],["Tarif",s.tarif],["Verpflegung",s.verpflegung],["Vorgang",s.vorgangsnummer],["Gebucht über",s.gebucht_ueber],["Flagge",s.flaggenstaat]]
@@ -492,6 +516,8 @@ function renderInfos(){
   document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { state.infoSeg = b.dataset.s; renderInfos(); });
   document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => showVoucher(b.dataset.v));
   document.querySelectorAll("[data-back]").forEach(a => a.onclick = e => { e.preventDefault(); state.from = null; setTab("heute"); });
+  if (state.infoSeg === "sync") bindSyncSeg();
+  document.querySelectorAll("[data-note]").forEach(el => el.onclick = () => { const n = U.e[el.dataset.note]; if (canEdit() && n) editNote(n.datum, n); });
   document.querySelectorAll("[data-pk]").forEach(c => c.onchange = () => c.checked ? LS.set(c.dataset.pk,"1") : LS.del(c.dataset.pk));
 }
 
@@ -653,6 +679,217 @@ function liveLink(p){
   if (tr) return `<a class="lbtn" target="_blank" rel="noopener" href="https://www.zugfinder.net/de/zug-${tr[1]}_${tr[2]}">🔎 Live-Status ${tr[1]} ${tr[2]}</a>`;
   return "";
 }
+/* ---------- Handy-Änderungen + Sync (verschlüsselt über GitHub) ----------
+   Geschützt (nur PC): Buchungen, Nummern, Versicherungen, Kontakte, Voucher.
+   Am Handy änderbar: eigene Programmpunkte, Bordprogramm, „Alle an Bord“, Notizen. */
+const GH = { repo: "marwim82/karibik-2627", file: "updates.enc" };
+const TRIP = { von: "2026-12-21", bis: "2027-01-09" };
+let KEY = null;
+let U = JSON.parse(LS.get("upd") || '{"e":{}}');
+let syncMsg = "";
+const canEdit = () => !!LS.get("ghtok");
+const who = () => LS.get("who") || "";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const entries = (typ, datum) => Object.values(U.e).filter(x => x.typ === typ && !x.del && (datum == null || x.datum === datum));
+function mergeInto(base, add){ for (const [id, x] of Object.entries(add.e || {})) if (!base.e[id] || (x.ts || 0) > (base.e[id].ts || 0)) base.e[id] = x; return base; }
+function saveLocal(){ LS.set("upd", JSON.stringify(U)); }
+function putEntry(x){
+  x.ts = Date.now(); x.by = who(); U.e[x.id] = x; saveLocal();
+  const p = JSON.parse(LS.get("upd-pending") || "{}"); p[x.id] = x; LS.set("upd-pending", JSON.stringify(p));
+  syncNow();
+}
+function delEntry(id){ const x = U.e[id]; if (x) putEntry({ ...x, del: true }); }
+
+async function encJSON(obj){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, KEY, new TextEncoder().encode(JSON.stringify(obj)));
+  return JSON.stringify({ iv: b64e(iv), ct: b64e(ct) });
+}
+async function decJSON(txt){ const o = JSON.parse(txt); return decrypt(o, KEY); }
+async function ghGet(){
+  const h = { Accept: "application/vnd.github+json" }; if (canEdit()) h.Authorization = "Bearer " + LS.get("ghtok");
+  const r = await fetch(`https://api.github.com/repos/${GH.repo}/contents/${GH.file}?ts=${Date.now()}`, { headers: h, cache: "no-store" });
+  if (r.status === 404) return { sha: null, data: { e: {} } };
+  if (!r.ok) throw new Error("GitHub " + r.status);
+  const j = await r.json();
+  return { sha: j.sha, data: await decJSON(atob(j.content.replace(/\s/g, ""))) };
+}
+let syncing = false, syncAgain = false;
+async function syncNow(){
+  if (syncing) { syncAgain = true; return; }
+  if (!KEY || !navigator.onLine) { if (!navigator.onLine) setSync("offline – wird später übertragen"); return; }
+  syncing = true;
+  try {
+    for (let attempt = 0; attempt < 3; attempt++){
+      const remote = await ghGet();
+      mergeInto(U, remote.data);
+      const pend = JSON.parse(LS.get("upd-pending") || "{}");
+      if (!Object.keys(pend).length || !canEdit()) { saveLocal(); setSync("aktuell"); break; }
+      const merged = mergeInto(JSON.parse(JSON.stringify(remote.data)), { e: pend });
+      const body = { message: `Handy-Update ${who() || ""}`.trim(), content: btoa(await encJSON(merged)) };
+      if (remote.sha) body.sha = remote.sha;
+      const r = await fetch(`https://api.github.com/repos/${GH.repo}/contents/${GH.file}`, { method: "PUT", headers: { Authorization: "Bearer " + LS.get("ghtok"), Accept: "application/vnd.github+json" }, body: JSON.stringify(body) });
+      if (r.status === 409 || r.status === 422) continue;   // gleichzeitig geändert → neu laden, nochmal
+      if (r.status === 401 || r.status === 403) { setSync("Schlüssel ungültig oder abgelaufen – unter Infos → Sync prüfen"); break; }
+      if (!r.ok) throw new Error("GitHub " + r.status);
+      mergeInto(U, merged); saveLocal();
+      const now = JSON.parse(LS.get("upd-pending") || "{}"); for (const [id, x] of Object.entries(pend)) if (now[id] && now[id].ts === x.ts) delete now[id];
+      LS.set("upd-pending", JSON.stringify(now)); setSync("übertragen ✓"); break;
+    }
+  } catch (e) { setSync("Sync fehlgeschlagen – später nochmal (" + e.message + ")"); }
+  syncing = false;
+  if (D) rerender();
+  if (syncAgain) { syncAgain = false; syncNow(); }
+}
+function setSync(m){ syncMsg = m + " · " + new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }); LS.set("sync-msg", syncMsg); }
+function rerender(){
+  if (document.querySelector(".overlay")) return;          // Dialog offen → nicht stören
+  const y = window.scrollY;
+  if (state.tab === "heute") renderHeute(); else if (state.tab === "infos") renderInfos();
+  window.scrollTo(0, y);
+}
+window.addEventListener("online", () => { if (D) syncNow(); });
+
+/* Eingabe-Dialoge */
+function formDialog(title, fields, onSave, onDelete){
+  const o = overlay(`<h3>${esc(title)}</h3><form id="fd">${fields.map(f => `<label class="fl">${esc(f.label)}
+      ${f.type === "textarea" ? `<textarea name="${f.name}" rows="${f.rows || 3}">${esc(f.value || "")}</textarea>`
+        : f.type === "select" ? `<select name="${f.name}">${f.options.map(op => `<option ${op === f.value ? "selected" : ""}>${esc(op)}</option>`).join("")}</select>`
+        : `<input name="${f.name}" type="${f.type || "text"}" value="${esc(f.value || "")}" ${f.ph ? `placeholder="${esc(f.ph)}"` : ""}>`}</label>`).join("")}
+    <div class="fbtns">${onDelete ? `<button type="button" class="del">Löschen</button>` : ""}<button class="ok">Speichern</button></div></form>`);
+  $("#fd", o).onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); o.remove(); onSave(v); };
+  const d = $(".del", o); if (d) d.onclick = () => { if (confirm("Wirklich löschen?")) { o.remove(); onDelete(); } };
+  return o;
+}
+const hm = s => { const m = String(s || "").trim().match(/^(\d{1,2})[:.](\d{2})$/); return m ? m[1].padStart(2, "0") + ":" + m[2] : (String(s || "").trim() || null); };
+function editProg(datum, x){
+  formDialog(x ? "Eintrag bearbeiten" : "Neuer Programmpunkt", [
+    { name: "zeit", label: "Von", type: "time", value: x?.zeit }, { name: "ende", label: "Bis (optional)", type: "time", value: x?.ende },
+    { name: "titel", label: "Was", value: x?.titel, ph: "z. B. Strand Grand Anse" },
+    { name: "details", label: "Details (optional)", type: "textarea", value: x?.details },
+    { name: "status", label: "Status", type: "select", options: ["geplant", "gebucht", "optional"], value: x?.status || "geplant" }
+  ], v => { if (!v.titel.trim()) return; putEntry({ ...(x || { id: uid(), typ: "prog", datum }), zeit: hm(v.zeit), ende: hm(v.ende), titel: v.titel.trim(), details: v.details.trim() || null, status: v.status }); },
+  x ? () => delEntry(x.id) : null);
+}
+function editBord(datum, x){
+  formDialog(x ? "Bordprogramm-Eintrag" : "Bordprogramm ergänzen", [{ name: "text", label: "Eintrag", type: "textarea", value: x?.text, ph: "z. B. 15:00 Poolparty Deck 12" }],
+    v => { if (v.text.trim()) putEntry({ ...(x || { id: uid(), typ: "bord", datum }), text: v.text.trim() }); }, x ? () => delEntry(x.id) : null);
+}
+function editAab(datum){
+  const cur = entries("aab", datum)[0];
+  formDialog("„Alle an Bord“ ändern", [{ name: "zeit", label: "Uhrzeit (Ortszeit)", type: "time", value: cur?.zeit || D.extras.alle_an_bord?.[datum] || "" }],
+    v => { const z = hm(v.zeit); if (z) putEntry({ ...(cur || { id: "aab-" + datum, typ: "aab", datum }), zeit: z }); }, cur ? () => delEntry(cur.id) : null);
+}
+function editNote(datum, x){
+  formDialog(x ? "Notiz" : "Neue Notiz", [{ name: "text", label: "Notiz", type: "textarea", rows: 5, value: x?.text }],
+    v => { if (v.text.trim()) putEntry({ ...(x || { id: uid(), typ: "notiz", datum }), text: v.text.trim() }); }, x ? () => delEntry(x.id) : null);
+}
+
+/* Programm/Bord/AaB mit Handy-Änderungen zusammenführen */
+function dayProgram(tag){
+  const add = entries("prog", tag.datum).map(x => ({ ...x, _u: true }));
+  const all = [...tag.programm, ...add];
+  let last = -1;
+  const key = all.map(p => { const t = parseHM(p.zeit); if (t) last = t[0] * 60 + t[1]; return last; });
+  return all.map((p, i) => [p, key[i], i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(a => a[0]);
+}
+function aabOverride(datum){ return entries("aab", datum)[0]?.zeit || null; }
+
+/* Import-Text von Claude (Handy) */
+function parseImport(txt){
+  const s = String(txt).replace(/```(json)?/g, "");
+  const i = s.search(/[\[{]/); if (i < 0) throw new Error("Kein Datenblock gefunden");
+  let data = JSON.parse(s.slice(i, Math.max(s.lastIndexOf("}"), s.lastIndexOf("]")) + 1));
+  if (!Array.isArray(data)) data = [data];
+  const out = [], clip = (v, n) => String(v ?? "").trim().slice(0, n);
+  for (const d of data){
+    const datum = clip(d.datum, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(datum) || datum < TRIP.von || datum > TRIP.bis) throw new Error("Ungültiges Datum: " + datum);
+    for (const p of d.programm || []) if (clip(p.titel, 200)) out.push({ id: uid(), typ: "prog", datum, zeit: hm(clip(p.zeit, 12)), ende: hm(clip(p.ende, 12)), titel: clip(p.titel, 200), details: clip(p.details, 1000) || null, status: ["gebucht", "optional"].includes(p.status) ? p.status : "geplant" });
+    for (const b of d.bordprogramm || []) if (clip(b, 300)) out.push({ id: uid(), typ: "bord", datum, text: clip(b, 300) });
+    if (d.alle_an_bord && /^\d{1,2}[:.]\d{2}$/.test(clip(d.alle_an_bord, 5))) out.push({ id: "aab-" + datum, typ: "aab", datum, zeit: hm(clip(d.alle_an_bord, 5)) });
+    for (const n of [].concat(d.notiz || [], d.notizen || [])) if (clip(n, 2000)) out.push({ id: uid(), typ: "notiz", datum, text: clip(n, 2000) });
+  }
+  if (!out.length) throw new Error("Nichts Übernehmbares gefunden");
+  return out;
+}
+function importDialog(){
+  const o = overlay(`<h3>📥 Von Claude einfügen</h3>
+    <p class="small muted">Den Textblock, den Claude dir am Handy gegeben hat, hier einfügen. Übernommen werden nur Programmpunkte, Bordprogramm, „Alle an Bord“ und Notizen – Buchungsdaten bleiben unverändert.</p>
+    <textarea id="imp" rows="8" style="width:100%" placeholder='{"datum":"2026-12-26","bordprogramm":["…"]}'></textarea>
+    <div class="err" id="imperr"></div><div id="impprev"></div>
+    <div class="fbtns"><button class="ok" id="impchk">Prüfen</button></div>`);
+  let parsed = null;
+  $("#impchk", o).onclick = () => {
+    if (parsed){ parsed.forEach(putEntry); o.remove(); state.tab === "heute" ? renderHeute() : renderInfos(); return; }
+    try {
+      parsed = parseImport($("#imp", o).value);
+      $("#imperr", o).textContent = "";
+      $("#impprev", o).innerHTML = `<ul class="clean small">${parsed.map(x => `<li><b>${esc(fmtDate(x.datum))}</b> ${esc({ prog: "Programm", bord: "Bord", aab: "Alle an Bord", notiz: "Notiz" }[x.typ])}: ${esc(x.zeit ? x.zeit + " " : "")}${esc(x.titel || x.text || "")}</li>`).join("")}</ul>`;
+      $("#impchk", o).textContent = `${parsed.length} Einträge übernehmen`;
+    } catch (e) { $("#imperr", o).textContent = e.message; }
+  };
+}
+function claudePrompt(){
+  const days = tage().map(t => `${t.datum} = ${fmtDate(t.datum)} ${t.ort}`).join("\n");
+  return `Du hilfst bei unserer Karibik-Reise-App. Lies meinen Screenshot/Text (z. B. Tagesprogramm von Mein Schiff, Ausflug, Restaurant) und gib NUR einen JSON-Codeblock zurück, ohne weitere Erklärung, in diesem Format:
+[{"datum":"YYYY-MM-DD","programm":[{"zeit":"HH:MM","ende":"HH:MM","titel":"…","details":"…","status":"geplant|gebucht|optional"}],"bordprogramm":["HH:MM Titel – Ort/Deck"],"alle_an_bord":"HH:MM","notiz":"…"}]
+Regeln: Felder weglassen, die nicht vorkommen. Bordprogramm: nur die für uns (2 Erwachsene + Mia, 12 J.) interessanten Punkte, max. 15 Zeilen, kurz. "programm" nur für Dinge, die wir wirklich machen/gebucht haben. Zeiten in Ortszeit. Keine Buchungs-, Pass- oder Kartennummern übernehmen.
+Reisetage:
+${days}`;
+}
+function syncSeg(){
+  const tok = canEdit(), pend = Object.keys(JSON.parse(LS.get("upd-pending") || "{}")).length;
+  return `<div class="card"><h3>🔄 Sync</h3>
+      <div class="kv"><span>Status</span><span>${esc(LS.get("sync-msg") || "noch nicht synchronisiert")}</span></div>
+      <div class="kv"><span>Nicht übertragen</span><span>${pend}</span></div>
+      <div class="kv"><span>Dieses Handy darf ändern</span><span>${tok ? "ja" : "nein (nur lesen)"}</span></div>
+      <button class="vbtn" id="syncbtn">⟳ Jetzt synchronisieren</button></div>
+    <div class="card"><h3>📸 Screenshot → App (mit Claude am Handy)</h3>
+      <ol class="small"><li><b>„Vorlage kopieren“</b> tippen.</li><li>Claude-App öffnen, neuen Chat, Vorlage einfügen und Screenshot/Foto anhängen, senden.</li><li>Claudes Antwort (den Codeblock) kopieren.</li><li>Hier <b>„Von Claude einfügen“</b> → einfügen → Prüfen → Übernehmen.</li></ol>
+      <button class="vbtn" id="cpprompt">📋 Vorlage kopieren</button> ${tok ? `<button class="vbtn" id="impbtn">📥 Von Claude einfügen</button>` : ""}</div>
+    <div class="card"><h3>🔑 Bearbeiten auf diesem Handy</h3>
+      ${tok ? `<p class="small">Freigeschaltet${who() ? " für " + esc(who()) : ""}. Geschützte Daten (Buchungen, Nummern, Versicherung, Kontakte, Voucher) lassen sich nur am PC ändern.</p>
+        <label class="fl">Name<select id="whosel">${["", "Martin", "Steffi", "Mia"].map(n => `<option ${n === who() ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+        <button class="vbtn" id="tokdel">Schlüssel von diesem Handy entfernen</button>`
+      : `<p class="small">Zum Bearbeiten einmalig den GitHub-Schlüssel eingeben (Anleitung hat Martin). Ohne Schlüssel sieht man alle Änderungen, kann aber nichts ändern.</p>
+        <input id="tokin" type="password" placeholder="github_pat_…" autocomplete="off" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
+        <div class="err" id="tokerr"></div><button class="vbtn" id="toksave">Schlüssel prüfen & speichern</button>`}</div>`;
+}
+function bindSyncSeg(){
+  const sb = $("#syncbtn"); if (sb) sb.onclick = () => { setSync("synchronisiere …"); renderInfos(); syncNow(); };
+  const cp = $("#cpprompt"); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(claudePrompt()); cp.textContent = "✓ kopiert"; } catch (e) { overlay(`<h3>Vorlage</h3><textarea rows="14" style="width:100%">${esc(claudePrompt())}</textarea>`); } };
+  const ib = $("#impbtn"); if (ib) ib.onclick = importDialog;
+  const ws = $("#whosel"); if (ws) ws.onchange = () => LS.set("who", ws.value);
+  const td = $("#tokdel"); if (td) td.onclick = () => { if (confirm("Schlüssel entfernen? Danach nur noch lesen.")) { LS.del("ghtok"); renderInfos(); } };
+  const ts = $("#toksave"); if (ts) ts.onclick = async () => {
+    const t = $("#tokin").value.trim(); $("#tokerr").textContent = "Prüfe …";
+    try {
+      const r = await fetch(`https://api.github.com/repos/${GH.repo}`, { headers: { Authorization: "Bearer " + t, Accept: "application/vnd.github+json" } });
+      const j = await r.json();
+      if (!r.ok || !j.permissions?.push) throw new Error("Schlüssel passt nicht oder hat keine Schreibrechte für dieses Repo.");
+      LS.set("ghtok", t); renderInfos(); syncNow();
+    } catch (e) { $("#tokerr").textContent = e.message; }
+  };
+}
+function notesSeg(){
+  const ns = entries("notiz").sort((a, b) => String(a.datum).localeCompare(String(b.datum)) || a.ts - b.ts);
+  return `<div class="card"><h3>📝 Alle Notizen</h3>${ns.length ? ns.map(n => `<div class="todo" data-note="${esc(n.id)}"><span class="p" style="min-width:52px;font-size:13px">${esc(n.datum ? fmtDate(n.datum) : "")}</span><div><div style="white-space:pre-wrap">${esc(n.text)}</div><div class="small muted">${esc(n.by || "")}</div></div></div>`).join("") : `<div class="muted small">Noch keine Notizen. Neue Notizen am jeweiligen Tag unter „Heute“ anlegen.</div>`}</div>`;
+}
+
+/* App-Knöpfe DB Navigator / Condor */
+const isAndroid = () => /android/i.test(navigator.userAgent);
+function appLink(kind){
+  const A = {
+    db: { name: "DB Navigator", pkg: "de.hafas.android.db", ios: "https://apps.apple.com/de/app/db-navigator/id343555245" },
+    condor: { name: "Condor-App", pkg: "com.condor.buchung", ios: "https://apps.apple.com/de/app/condor/id689238673" }
+  }[kind];
+  const href = isAndroid()
+    ? `intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${A.pkg};S.browser_fallback_url=${encodeURIComponent("https://play.google.com/store/apps/details?id=" + A.pkg)};end`
+    : A.ios;
+  return `<a class="lbtn" href="${esc(href)}">📱 ${A.name}</a>`;
+}
+
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 boot();
 </script>
