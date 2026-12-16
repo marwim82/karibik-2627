@@ -1,6 +1,6 @@
 // Offline-Cache: erst Netz. Liegt eine gespeicherte Kopie vor, wird nach 4 s diese gezeigt und im Hintergrund aktualisiert.
 // Ohne gespeicherte Kopie wird so lange gewartet, bis das Netz antwortet.
-const CACHE = "karibik-1797450899227";
+const CACHE = "karibik-1797452234721";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "data.enc"];
 
 self.addEventListener("install", e => {
