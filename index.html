@@ -277,6 +277,21 @@ details.wx summary .s{font-weight:650}
 .tl li{position:relative;padding:0 0 12px 12px;font-size:15.5px;line-height:1.45}
 .tl li::before{content:"";position:absolute;left:-21px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--sea)}
 .tl li b{display:block;color:var(--sea);font-variant-numeric:tabular-nums}
+.tops li{margin-bottom:6px}.tls{display:inline-flex;gap:6px;margin-left:6px;vertical-align:middle;flex-wrap:wrap}
+.tl{font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--sea) 12%,transparent);color:var(--sea);text-decoration:none;white-space:nowrap}
+.shopnote{background:color-mix(in srgb,var(--sea) 9%,transparent);border-radius:12px;padding:8px 10px;margin:4px 0 8px;font-size:14.5px}
+.shopwarn{background:color-mix(in srgb,#e0a030 16%,transparent);border-radius:12px;padding:8px 10px;margin:8px 0;font-size:14.5px}
+details.blk>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer}
+details.blk>summary::-webkit-details-marker{display:none}
+details.blk>summary h3{flex:1;margin:0}
+details.blk>summary .chev{color:var(--gold);font-weight:800;transition:transform .2s}
+details.blk[open]>summary .chev{transform:rotate(90deg)}
+details.blk[open]>summary{margin-bottom:8px}
+details.blk li{margin-bottom:7px;line-height:1.45}
+h4.dk{margin:14px 0 6px;font-size:12.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.dkrow{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid var(--line)}
+.dkrow b{min-width:38px;color:var(--sea);font-variant-numeric:tabular-nums}
+.dkrow small{display:block;color:var(--muted);font-size:13px}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#main>*,.overlay .box{animation:none}}
@@ -492,10 +507,39 @@ function inselCard(i, emph){
       <div class="fact"><b>Notruf</b>${esc(i.notruf)}</div>
     </div>
     <h3 style="margin-top:12px">${emph ? "✨ Ideen für heute" : "⭐ Top-Aktivitäten"}</h3>
-    <ul class="clean">${i.top.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+    <ul class="clean tops">${i.top.map(topItem).join("")}</ul>
+    ${shopHTML(i)}
     <h3 style="margin-top:12px">📜 Kurz erklärt</h3><div class="small">${esc(i.geschichte)}</div>
     <div class="mia">🐢 <b>Wusstest du?</b> ${esc(i.mia)}</div>
     ${portraitHTML(i, !emph)}</div>`;
+}
+function topItem(t){
+  if (typeof t === "string") return `<li>${esc(t)}</li>`;
+  const links = [
+    t.maps ? `<a class="tl" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t.maps)}">📍 Karte</a>` : "",
+    t.url ? `<a class="tl" target="_blank" rel="noopener" href="${esc(t.url)}">🔗 Website</a>` : ""
+  ].join("");
+  return `<li>${esc(t.t)}${links ? `<span class="tls">${links}</span>` : ""}</li>`;
+}
+function shopHTML(i){
+  const e = i.einkauf; if (!e) return "";
+  const allg = D.extras.einkauf_allgemein || [];
+  return `<details class="portrait shop"><summary><span>🛍️ Einkaufen</span><small>Was sich hier lohnt · Geheimtipps</small><span class="chev">›</span></summary>
+    ${e.hinweis ? `<div class="shopnote">📅 ${esc(e.hinweis)}</div>` : ""}
+    <ul class="clean">${e.tipps.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+    ${e.achtung ? `<div class="shopwarn">⚠️ ${esc(e.achtung)}</div>` : ""}
+    ${allg.length ? `<h4>Für alle Inseln</h4><ul class="clean small">${allg.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</details>`;
+}
+function blocksHTML(b){
+  return b.bloecke.map((x, n) => `<details class="card blk" ${n === 0 ? "open" : ""}><summary><h3>${esc(x.titel)}</h3><span class="chev">›</span></summary>
+    <ul class="clean">${x.punkte.map(t => `<li>${esc(t).replace(/(\+\d[\d -]{6,}\d)/g, m => `<a href="${tel(m)}">${m}</a>`)}</li>`).join("")}</ul></details>`).join("")
+    + `<div class="small muted" style="margin:4px 4px 14px">Quelle: ${esc(b.quelle)}</div>`;
+}
+function decksHTML(){
+  const d = D.extras.schiff_infos?.decks; if (!d) return "";
+  return `<details class="card blk"><summary><h3>🗺️ Wo ist was? (Decks & Zeiten)</h3><span class="chev">›</span></summary>
+    <div class="small muted" style="margin-bottom:8px">Zeiten vom 25.12. als Beispiel – genaue Zeiten täglich in der App. Eure Kabine 6056 liegt auf Deck 6.</div>
+    ${d.map(([g, rows]) => `<h4 class="dk">${esc(g)}</h4>${rows.map(([n, dk, z]) => `<div class="dkrow"><b>D${esc(dk)}</b><span>${esc(n)}${z ? `<small>${esc(z)}</small>` : ""}</span></div>`).join("")}`).join("")}</details>`;
 }
 function portraitHTML(i, open){
   const p = i.portrait; if (!p) return "";
@@ -622,7 +666,7 @@ function creditsHTML(){
   return `<div class="card"><h3>📷 Bildnachweis</h3>${Object.values(c).map(x => `<div class="credit">${esc(x.titel)} – ${esc(x.autor || "unbekannt")}, ${esc(x.lizenz)} · <a href="${esc(x.quelle)}" target="_blank" rel="noopener">Wikimedia Commons</a></div>`).join("")}<div class="credit">Bilder verkleinert.</div></div>`;
 }
 function renderInfos(){
-  const segs = [["notfall","🆘 Notfall"],["grenze","🛂 Ein-/Ausreise"],["buchungen","🎫 Buchungen"],["kontakte","📞 Kontakte"],["versicherung","🛡️ Versicherung"],["todo","✅ Offen"],["pack","🎒 Packliste"],["geld","💵 Geld"],["schiff","🚢 Schiff"],["notizen","📝 Notizen"],["sync","🔄 Sync"]];
+  const segs = [["notfall","🆘 Notfall"],["grenze","🛂 Ein-/Ausreise"],["buchungen","🎫 Buchungen"],["kontakte","📞 Kontakte"],["versicherung","🛡️ Versicherung"],["todo","✅ Offen"],["pack","🎒 Packliste"],["geld","💵 Geld"],["schiff","🚢 Schiff"],["tipps","💡 Schiff-Tipps"],["notizen","📝 Notizen"],["sync","🔄 Sync"]];
   const R = D.reise, X = D.extras;
   const body = {
     notfall: () => X.notfall.map(n => `<div class="card"><h3>${esc(n.titel)}</h3><div class="small">${esc(n.info)}</div>
@@ -666,7 +710,9 @@ function renderInfos(){
       ${[["Route",s.route],["Zeitraum",fmtDate(s.von)+" – "+fmtDate(s.bis)],["Kabine",s.kabine],["Tarif",s.tarif],["Verpflegung",s.verpflegung],["Vorgang",s.vorgangsnummer],["Gebucht über",s.gebucht_ueber],["Flagge",s.flaggenstaat]]
         .map(([k,v]) => `<div class="kv"><span>${k}</span><span>${esc(v)}</span></div>`).join("")}
       <p class="small">${esc(s.bordhospital)}</p><p class="small">Portal: ${esc(s.portal)}</p></div>
-      <div class="card"><h3>Reisende</h3>${R.reisende.map(r => `<div class="kv"><span>${esc(r.name)}</span><span class="small">${esc(r.rolle || r.hinweis || "")}</span></div>`).join("")}</div>`; }
+      <div class="card"><h3>Reisende</h3>${R.reisende.map(r => `<div class="kv"><span>${esc(r.name)}</span><span class="small">${esc(r.rolle || r.hinweis || "")}</span></div>`).join("")}</div>`
+      + (X.schiff_infos ? decksHTML() + blocksHTML(X.schiff_infos) : ""); },
+    tipps: () => X.schiff_tipps ? `<div class="card small">Erfahrungen anderer Mein-Schiff-Gäste und Infos aus dem Bord-ABC – zusammengestellt für euch drei. Tippen zum Aufklappen.</div>` + blocksHTML(X.schiff_tipps) : "",
   };
   $("#main").innerHTML = `<div class="seg">${segs.map(([k,l]) => `<button data-s="${k}" class="${k===state.infoSeg?"on":""}">${l}</button>`).join("")}</div>${body[state.infoSeg]()}`;
   document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { state.infoSeg = b.dataset.s; renderInfos(); });
