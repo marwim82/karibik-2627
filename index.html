@@ -248,6 +248,14 @@ details.wx summary .s{font-weight:650}
 .lock{background:radial-gradient(800px 400px at 80% 0%,rgba(255,255,255,.12),transparent 60%),linear-gradient(160deg,#0a6f6a,#0b3e4d)}
 .lock .box{border-radius:26px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
 .lock button,.fbtns .ok{background:linear-gradient(135deg,var(--sea),var(--sea-2))}
+/* Checkliste Ein-/Ausreise */
+.gz summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none;min-height:32px;font-size:17px}
+.gz summary::-webkit-details-marker{display:none}
+.gz h4{margin:14px 0 2px;font-size:15.5px}
+.gzn{flex:none;font-size:14px;font-weight:700;color:var(--muted)} .gzn.ok{color:var(--sea)}
+.gzi{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.4}
+.gzi input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--sea)}
+.gzi input:checked+span{color:var(--muted);text-decoration:line-through}
 /* sanftes Einblenden */
 #main>*{animation:rise .35s ease-out both}
 #main>*:nth-child(2){animation-delay:.03s}#main>*:nth-child(3){animation-delay:.06s}#main>*:nth-child(4){animation-delay:.09s}#main>*:nth-child(5){animation-delay:.12s}
@@ -289,6 +297,7 @@ async function decrypt(enc, key){
 }
 async function boot(){
   let enc;
+  $("#app").innerHTML = `<div class="lock"><div class="box"><div style="font-size:44px">🌴</div><h2>Karibik 26/27</h2><p class="muted small">Lade Reisedaten …</p></div></div>`;
   try { enc = await loadEnc(); } catch(e){ return showLock("Keine Daten geladen. Einmal mit Internet öffnen."); }
   const saved = LS.get("k"), savedSalt = LS.get("salt");
   if (saved && savedSalt === enc.salt){
@@ -305,8 +314,8 @@ function showLock(msg, enc){
     <p class="muted small">Familien-Passwort eingeben. Es wird auf diesem Handy gespeichert.</p>
     <input id="pw" type="password" autocomplete="current-password" placeholder="Passwort" ${enc ? "" : "disabled"}>
     <div class="err" id="er">${esc(msg)}</div>
-    <button ${enc ? "" : "disabled"}>Öffnen</button></form></div>`;
-  if (!enc) return;
+    ${enc ? `<button>Öffnen</button>` : `<button type="button" id="retry">Nochmal laden</button>`}</form></div>`;
+  if (!enc){ $("#retry").onclick = () => boot(); $("#lf").onsubmit = ev => ev.preventDefault(); return; }
   $("#pw").focus();
   $("#lf").onsubmit = async ev => {
     ev.preventDefault(); $("#er").textContent = "Prüfe …";
@@ -416,6 +425,7 @@ function renderHeute(){
         : `<div class="small" style="margin-top:4px;opacity:.9">${esc({anreise:"Anreisetag",land:"Landtag",seetag:"Seetag – den ganzen Tag an Bord 🌊",ausschiffung:"Ausschiffung",abreise:"Heimreise",einschiffung:"Einschiffung"}[tag.typ] || "")}</div>`}
     </div>
     <div id="cd"></div>
+    ${grenzeHeute(tag.datum)}
     <details class="card wx" id="wx" ${LS.get("wx-open") ? "open" : ""}></details>
     <div class="card"><h3>📅 Programm</h3>
       ${prog.length ? prog.map(progItem).join("") :
@@ -441,6 +451,7 @@ function renderHeute(){
   const ap = $("#addprog"); if (ap) ap.onclick = () => editProg(tag.datum);
   const ab = $("#addbord"); if (ab) ab.onclick = () => editBord(tag.datum);
   const an = $("#addnote"); if (an) an.onclick = () => editNote(tag.datum);
+  const gh = $("#gzopen"); if (gh) gh.onclick = () => openGrenze(gh.dataset.g);
   const ae = $("#aabedit"); if (ae) ae.onclick = () => editAab(tag.datum);
   document.querySelectorAll("[data-seen]").forEach(el => el.onclick = e => { e.stopPropagation(); LS.set("seen-" + el.dataset.seen, "1"); renderHeute(); });
   document.querySelectorAll("a.lbtn").forEach(a => a.onclick = e => e.stopPropagation());
@@ -580,7 +591,7 @@ function creditsHTML(){
   return `<div class="card"><h3>📷 Bildnachweis</h3>${Object.values(c).map(x => `<div class="credit">${esc(x.titel)} – ${esc(x.autor || "unbekannt")}, ${esc(x.lizenz)} · <a href="${esc(x.quelle)}" target="_blank" rel="noopener">Wikimedia Commons</a></div>`).join("")}<div class="credit">Bilder verkleinert.</div></div>`;
 }
 function renderInfos(){
-  const segs = [["notfall","🆘 Notfall"],["buchungen","🎫 Buchungen"],["kontakte","📞 Kontakte"],["versicherung","🛡️ Versicherung"],["todo","✅ Offen"],["pack","🎒 Packliste"],["geld","💵 Geld"],["schiff","🚢 Schiff"],["notizen","📝 Notizen"],["sync","🔄 Sync"]];
+  const segs = [["notfall","🆘 Notfall"],["grenze","🛂 Ein-/Ausreise"],["buchungen","🎫 Buchungen"],["kontakte","📞 Kontakte"],["versicherung","🛡️ Versicherung"],["todo","✅ Offen"],["pack","🎒 Packliste"],["geld","💵 Geld"],["schiff","🚢 Schiff"],["notizen","📝 Notizen"],["sync","🔄 Sync"]];
   const R = D.reise, X = D.extras;
   const body = {
     notfall: () => X.notfall.map(n => `<div class="card"><h3>${esc(n.titel)}</h3><div class="small">${esc(n.info)}</div>
@@ -617,6 +628,7 @@ function renderInfos(){
       + (entries("pack").some(x => !X.packliste.some(g => g.gruppe === x.gruppe)) ? `<div class="card"><h3>Weitere</h3>${packExtra(null)}</div>` : "")
       + `<div class="card small">${esc(X.gepaeck_regeln)}</div>`,
     notizen: notesSeg,
+    grenze: grenzeSeg,
     sync: syncSeg,
     geld: () => `<div class="card"><ul class="clean">${X.geld.map(g => `<li>${esc(g)}</li>`).join("")}</ul></div>`,
     schiff: () => { const s = R.schiff; return creditsHTML() + `<div class="card"><h3>${esc(s.name)}</h3>
@@ -630,10 +642,58 @@ function renderInfos(){
   document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => showVoucher(b.dataset.v));
   document.querySelectorAll("[data-back]").forEach(a => a.onclick = e => { e.preventDefault(); state.from = null; setTab("heute"); });
   if (state.infoSeg === "sync") bindSyncSeg();
+  if (state.infoSeg === "grenze") bindGrenze();
   document.querySelectorAll("[data-packadd]").forEach(b => b.onclick = () => editPack(b.dataset.packadd));
   document.querySelectorAll("[data-packed]").forEach(b => b.onclick = e => { e.preventDefault(); editPack(U.e[b.dataset.packed].gruppe, U.e[b.dataset.packed]); });
   document.querySelectorAll("[data-note]").forEach(el => el.onclick = () => { const n = U.e[el.dataset.note]; if (canEdit() && n) editNote(n.datum, n); });
   document.querySelectorAll("[data-pk]").forEach(c => c.onchange = () => setChecked(c.dataset.pk, c.checked));
+}
+
+/* ---------- Checkliste Ein-/Ausreise ----------
+   Offline abhakbar auf jedem Handy. Mit GitHub-Schlüssel werden die Haken geteilt,
+   ohne Schlüssel bleiben sie auf diesem Gerät. Inhalt: extras.json → grenze (verschlüsselt). */
+const GRENZE = () => D.extras.grenze || [];
+const gzKey = (g, i) => `gz-${g}-${i}`;
+function gzOn(k){
+  const l = LS.get("gz:" + k);
+  if (!canEdit() && l !== null) return l === "1";
+  const e = U.e["chk-" + k]; return e ? !!e.on : l === "1";
+}
+function gzSet(k, on){ LS.set("gz:" + k, on ? "1" : "0"); if (canEdit()) setChecked(k, on); }
+function gzCount(g){ const ks = g.teile.flatMap(t => t[1].map(x => gzKey(g.id, x[0]))); return [ks.filter(gzOn).length, ks.length]; }
+function gzNow(){ const t = localISO(); return (GRENZE().find(g => t <= g.tage[g.tage.length - 1] && gzCount(g)[0] < gzCount(g)[1]) || GRENZE()[GRENZE().length - 1]).id; }
+function grenzeSeg(){
+  if (!GRENZE().length) return `<div class="card muted small">Keine Checkliste hinterlegt.</div>`;
+  const open = state.gz || gzNow();
+  return `<div class="small muted" style="margin-top:10px">Funktioniert ohne Internet. ${canEdit() ? "Haken werden geteilt, sobald wieder Netz da ist." : "Haken bleiben auf diesem Handy."}</div>
+    <div class="card"><h3>💵 Gebühren an der Grenze</h3>
+      <div class="kv"><span>25.12. Ausreise Hafen</span><span>3 × 30 = 90 USD</span></div>
+      <div class="kv"><span>08.01. Einreise Hafen</span><span>3 × 10 = 30 USD</span></div>
+      <div class="kv"><span>Zusammen</span><span>120 USD</span></div></div>`
+    + GRENZE().map(g => { const [n, m] = gzCount(g);
+      return `<details class="card gz" name="gz" id="gz-${g.id}" data-gz="${g.id}" ${g.id === open ? "open" : ""}><summary><b>${esc(g.titel)}</b><span class="gzn ${n === m ? "ok" : ""}">${n === m ? "✓ fertig" : n + "/" + m}</span></summary>
+        ${g.teile.map(([t, xs]) => `<h4>${t}</h4>${xs.map(([i, x]) => { const k = gzKey(g.id, i);
+          return `<label class="gzi"><input type="checkbox" data-gk="${k}" ${gzOn(k) ? "checked" : ""}><span>${esc(x)}</span></label>`; }).join("")}`).join("")}</details>`; }).join("")
+    + `<div class="card small muted">Landgang: immer Bordkarte mitnehmen. Ob ein Ausweis nötig ist, steht im Tagesprogramm.<br>Stand 15.12.2026. Gebühren und Zollerklärung: Reiseinformationen von TUI Cruises vom 11.12.2026.</div>`;
+}
+function bindGrenze(){
+  document.querySelectorAll("[data-gz]").forEach(d => d.ontoggle = () => { if (d.open) state.gz = d.dataset.gz; });
+  document.querySelectorAll("[data-gk]").forEach(c => c.onchange = () => {
+    const d = c.closest("[data-gz]"); state.gz = d.dataset.gz;
+    gzSet(c.dataset.gk, c.checked);
+    const [n, m] = gzCount(GRENZE().find(g => g.id === d.dataset.gz)), b = d.querySelector(".gzn");
+    b.textContent = n === m ? "✓ fertig" : n + "/" + m; b.classList.toggle("ok", n === m);
+  });
+}
+function grenzeHeute(datum){
+  const gs = GRENZE().filter(g => g.tage.includes(datum)); if (!gs.length) return "";
+  const [n, m] = gs.map(gzCount).reduce((a, b) => [a[0] + b[0], a[1] + b[1]]);
+  const g = gs.find(x => gzCount(x)[0] < gzCount(x)[1]) || gs[0];
+  return `<div class="card"><h3>🛂 Ein-/Ausreise</h3><div class="small">Dokumente, Geld und Ablauf: <b>${n} von ${m}</b> erledigt</div><button class="vbtn" id="gzopen" data-g="${g.id}">Checkliste öffnen</button></div>`;
+}
+function openGrenze(id){
+  state.gz = id; state.infoSeg = "grenze"; setTab("infos");
+  const el = document.getElementById("gz-" + id); if (el) el.scrollIntoView({ block: "start" });
 }
 
 /* ---------- Buchung aus dem Programm öffnen ---------- */
